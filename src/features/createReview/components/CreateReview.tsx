@@ -6,7 +6,7 @@ import { useCreateReview } from '../hooks/mutations';
 import { useTagLists } from '../hooks';
 import StarRating from './StarRating';
 import { toast } from 'react-toastify';
-import heic2any from 'heic2any';
+import { convertHeicToJpeg } from '../../../utils/convertHeicToJpeg';
 import imageCompression from 'browser-image-compression';
 
 const CreateReview = () => {
@@ -51,28 +51,12 @@ const CreateReview = () => {
     try {
       const convertedFiles = await Promise.all(
         files.map(async (file) => {
-          if (
-            file.type === 'image/heic' ||
-            file.name.toLowerCase().endsWith('.heic')
-          ) {
-            try {
-              const convertedBlob = (await heic2any({
-                blob: file,
-                toType: 'image/jpeg',
-                quality: 0.8,
-              })) as Blob;
-
-              return new File(
-                [convertedBlob],
-                file.name.replace(/\.heic$/i, '.jpg'),
-                { type: 'image/jpeg' },
-              );
-            } catch (err) {
-              console.error('HEIC 변환 실패:', err);
-              return file;
-            }
+          try {
+            return await convertHeicToJpeg(file);
+          } catch (err) {
+            console.error('HEIC 변환 실패:', err);
+            return file;
           }
-          return file;
         }),
       );
 
