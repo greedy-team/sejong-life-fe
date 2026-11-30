@@ -7,7 +7,7 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Pretendard', 'sans-serif'],
+        sans: ['Pretendard Variable', 'sans-serif'],
       },
       colors: {
         'shark': '#1C1C22',

@@ -25,7 +25,22 @@ const Roulette: React.FC<RouletteProps> = ({ items, colors }) => {
       drawRoulette(ctx, items, colors);
     });
     resizeObserver.observe(container);
-    return () => resizeObserver.disconnect();
+
+    let cancelled = false;
+    if (items.length > 0) {
+      const labels = items.map((item) => item.name).join('');
+      void document.fonts.load('700 12px "Pretendard Variable"', labels).then(
+        () => {
+          if (!cancelled) drawRoulette(ctx, items, colors);
+        },
+        () => undefined,
+      );
+    }
+
+    return () => {
+      cancelled = true;
+      resizeObserver.disconnect();
+    };
   }, [items, colors]);
 
   const handleSpin = () => {
