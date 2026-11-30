@@ -1,4 +1,6 @@
 import { useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import MapNavigateButton from '../../../components/share/MapNavigateButton';
 import { toast } from 'react-toastify';
 import PlaceItemCard from '../../../components/place-item-card/PlaceItemCard';
 import PlacePagination from '../../../components/share/PlacePagination';
@@ -14,6 +16,8 @@ import SortSelector from './SortSelector';
 import PartnershipFilter from './PartnershipFilter';
 
 const ExploreItem = () => {
+  const navigate = useNavigate();
+  const { pathname, search } = useLocation();
   const { filters, togglePartnership, toggleTag, setSort, setPage } =
     usePlaceFilters();
   const { coords, status: locationStatus, requestLocation } = useUserLocation();
@@ -51,32 +55,40 @@ const ExploreItem = () => {
   const places = data?.places ?? [];
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 py-15">
-      <div className="flex items-center gap-0.5">
-        <PartnershipFilter
-          selected={filters.isPartnershipOnly}
-          onToggle={togglePartnership}
-        />
-        <div className="flex min-w-0 flex-1 flex-nowrap gap-2 overflow-x-auto px-2 whitespace-nowrap">
-          {filters.tags.map((tag) => (
-            <TagButton
-              key={tag}
-              size="middle"
-              className="flex cursor-pointer items-center justify-center gap-3 px-1"
-              onClick={() => toggleTag(tag)}
-            >
-              {tag}
-              <span aria-hidden="true">X</span>
-            </TagButton>
-          ))}
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 py-8">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <PartnershipFilter
+            selected={filters.isPartnershipOnly}
+            onToggle={togglePartnership}
+          />
+          <SortSelector
+            value={filters.sortType}
+            onChange={handleSortChange}
+            isLocating={locationStatus === 'loading'}
+          />
         </div>
-        <SortSelector
-          value={filters.sortType}
-          onChange={handleSortChange}
-          isLocating={locationStatus === 'loading'}
+        <MapNavigateButton
+          onClick={() =>
+            navigate('/map', { state: { from: pathname + search } })
+          }
         />
+        {filters.tags.length > 0 && (
+          <div className="flex w-full flex-wrap gap-2">
+            {filters.tags.map((tag) => (
+              <TagButton
+                key={tag}
+                size="middle"
+                className="flex cursor-pointer items-center gap-2"
+                onClick={() => toggleTag(tag)}
+              >
+                {tag}
+                <span aria-hidden="true">X</span>
+              </TagButton>
+            ))}
+          </div>
+        )}
       </div>
-      <div className="mb-10 flex w-full border border-gray-100" />
       {isPlacesLoading && (
         <p role="status" className="text-center">
           장소를 불러오는 중...
