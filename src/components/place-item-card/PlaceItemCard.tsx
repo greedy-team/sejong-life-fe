@@ -1,7 +1,6 @@
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
 import type { PlaceProps } from '../../types/type';
-import TagButton from '../share/TagButton';
 import { deletePlace } from '../../features/admin/api/deletePlace';
 import { toast } from 'react-toastify';
 import FavoriteButton from '../share/FavoriteButton';
@@ -18,7 +17,7 @@ interface PlaceItemCardProps {
 
 const PlaceItemCard = ({
   placeInfo,
-  className,
+  className = '',
   fluid = false,
   showDeleteButton = false,
   showFavoriteButton = true,
@@ -67,12 +66,7 @@ const PlaceItemCard = ({
 
   return (
     <div
-      className={`relative h-[190px] min-w-0 cursor-pointer overflow-hidden rounded-xl border-2 border-transparent shadow-sm transition-all duration-200 hover:bg-[#fafafa] ${fluid ? 'w-full' : 'w-[80vw] sm:w-[330px]'} ${className}`}
-      onClick={() =>
-        navigate(`/detail/${placeInfo.placeId}`, {
-          state: { from: location.pathname + location.search },
-        })
-      }
+      className={`relative h-[190px] min-w-0 overflow-hidden rounded-xl border-2 border-transparent shadow-sm transition-colors hover:bg-[#fafafa] ${fluid ? 'w-full' : 'w-[80vw] sm:w-[330px]'} ${className}`}
     >
       <div className="relative flex h-full w-full">
         {placeInfo.mainImageUrl ? (
@@ -100,35 +94,20 @@ const PlaceItemCard = ({
             제휴
           </div>
         )}
-        {showFavoriteButton && (
-          <FavoriteButton
-            isFavorite={isFavorite}
-            onToggleFavorite={() => {
-              onToggleFavorite?.(placeInfo.placeId);
-            }}
-            className="absolute right-0 bottom-2.5 z-30"
-          />
-        )}
-        {showDeleteButton && (
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              handleDeleteButtonClick(placeInfo.placeId);
-            }}
-            className="absolute right-3 bottom-3 z-30"
-          >
-            <img
-              src="/asset/place-item-card/trashcan.svg"
-              alt="delete"
-              className="h-5 w-5 text-[#77db30]"
-            />
-          </button>
-        )}
-        <div className="flex w-[50%] flex-col">
+        <div className="flex w-[50%] min-w-0 flex-col">
           <div className="flex flex-col gap-2 p-2.5">
             <div>
-              <h3 ref={placeNameRef} className="text-lg font-medium">
-                {placeInfo.placeName}
+              <h3
+                ref={placeNameRef}
+                className="line-clamp-2 text-lg font-medium break-words"
+              >
+                <Link
+                  to={`/detail/${placeInfo.placeId}`}
+                  state={{ from: location.pathname + location.search }}
+                  className="after:absolute after:inset-0 after:z-20 after:rounded-lg after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-green-700 focus-visible:after:ring-inset"
+                >
+                  {placeInfo.placeName}
+                </Link>
               </h3>
               <div className="text-xs text-gray-600">
                 {placeInfo.categories.map((category) => (
@@ -162,16 +141,43 @@ const PlaceItemCard = ({
             </div>
             <div className="flex flex-wrap gap-1">
               {placeInfo.tags.slice(0, tagMaxCount).map((tag) => (
-                <TagButton key={tag.tagId}>{tag.tagName}</TagButton>
+                <span
+                  key={tag.tagId}
+                  className="max-w-full truncate rounded-full bg-[#F3F4F5] px-2 py-1 text-[10px] font-semibold text-[#2C3037]"
+                >
+                  # {tag.tagName}
+                </span>
               ))}
               {placeInfo.tags.length > tagMaxCount && (
-                <span className="w-fit cursor-pointer rounded-full bg-[#F3F4F5] px-3 py-1.5 text-[10px] font-semibold text-[#2C3037]">
+                <span className="w-fit rounded-full bg-[#F3F4F5] px-3 py-1.5 text-[10px] font-semibold text-[#2C3037]">
                   +{placeInfo.tags.length - tagMaxCount}
                 </span>
               )}
             </div>
           </div>
         </div>
+        {showFavoriteButton && (
+          <FavoriteButton
+            isFavorite={isFavorite}
+            onToggleFavorite={() => {
+              onToggleFavorite?.(placeInfo.placeId);
+            }}
+            className="absolute right-0 bottom-2.5 z-30"
+          />
+        )}
+        {showDeleteButton && (
+          <button
+            type="button"
+            onClick={() => handleDeleteButtonClick(placeInfo.placeId)}
+            className="absolute right-3 bottom-3 z-30"
+          >
+            <img
+              src="/asset/place-item-card/trashcan.svg"
+              alt="delete"
+              className="h-5 w-5 text-[#77db30]"
+            />
+          </button>
+        )}
       </div>
     </div>
   );
