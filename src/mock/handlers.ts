@@ -1,7 +1,7 @@
 import { getCategories } from './handler/CategoryEndpoints';
 import { getPlaces, getPlaceDetails } from './handler/PlaceEndpoints';
 import { getReviewStats } from './handler/ReviewEndpoints';
-import { getTags, getCategoryTags } from './handler/TagEndPoints';
+import { getTags } from './handler/TagEndPoints';
 import { getReviewDetail } from './handler/ReviewEndpoints';
 import {
   getMeetingProfiles,
@@ -16,7 +16,6 @@ export const handlers = [
   getPlaces,
   getPlaceDetails,
   getTags,
-  getCategoryTags,
   getReviewStats,
   getReviewDetail,
   getMeetingProfiles,

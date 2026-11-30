@@ -3,32 +3,26 @@ import { api, authApi } from '../../../api/api';
 
 export const getPlaceReview = async (
   placeId: string,
-  token: string,
+  isLoggedIn: boolean,
+  signal?: AbortSignal,
 ): Promise<Review[]> => {
-  try {
-    if (token) {
-      const response = await api.get(`/api/places/${placeId}/reviews`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-      return response.data.data;
-    } else {
-      const response = await api.get(`/api/places/${placeId}/reviews`);
-      return response.data.data;
-    }
-  } catch (err) {
-    throw err;
-  }
+  const client = isLoggedIn ? authApi : api;
+  const response = await client.get<{ data: Review[] }>(
+    `/api/places/${encodeURIComponent(placeId)}/reviews`,
+    { signal },
+  );
+  return response.data.data;
 };
 
-export const getReviewStats = async (placeId: string): Promise<ReviewStats> => {
-  try {
-    const response = await api.get(`/api/places/${placeId}/reviews/summary`);
-    return response.data.data;
-  } catch (err) {
-    throw err;
-  }
+export const getReviewStats = async (
+  placeId: string,
+  signal?: AbortSignal,
+): Promise<ReviewStats> => {
+  const response = await api.get<{ data: ReviewStats }>(
+    `/api/places/${encodeURIComponent(placeId)}/reviews/summary`,
+    { signal },
+  );
+  return response.data.data;
 };
 
 export const addReviewLike = async (placeId: string, reviewId: number) => {

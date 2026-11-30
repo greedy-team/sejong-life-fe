@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios';
 import { useState, useEffect } from 'react';
 import type {
   TagProps,
@@ -218,9 +219,12 @@ const PlaceRegisterForm = ({ setIsFormOpen }: PlaceRegisterFormProps) => {
       navigate(
         `/admin/places?keyword=${encodeURIComponent(formData.placeName)}`,
       );
-    } catch (error: any) {
+    } catch (error) {
       console.log('등록실패:', error);
-      toast.error(error?.response?.data?.message);
+      const message = isAxiosError<{ message?: string }>(error)
+        ? error.response?.data?.message
+        : undefined;
+      toast.error(message ?? '장소를 등록하지 못했어요.');
     }
   };
 

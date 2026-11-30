@@ -1,6 +1,7 @@
-import { useEffect } from 'react';
+import { Fragment, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
+import { useAuth } from '../../hooks/useAuth';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -8,16 +9,18 @@ interface ProtectedRouteProps {
 
 const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
   const navigate = useNavigate();
-  const isLoggedIn = !!localStorage.getItem('accessToken');
+  const { session } = useAuth();
 
   useEffect(() => {
-    if (!isLoggedIn) {
-      toast.error('로그인이 필요한 서비스입니다.');
+    if (!session) {
+      toast.error('로그인이 필요한 서비스입니다.', {
+        toastId: 'auth-required',
+      });
       navigate('/', { replace: true });
     }
-  }, [isLoggedIn, navigate]);
+  }, [session, navigate]);
 
-  return isLoggedIn ? children : null;
+  return session ? <Fragment key={session.cacheId}>{children}</Fragment> : null;
 };
 
 export default ProtectedRoute;

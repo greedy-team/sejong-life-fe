@@ -34,6 +34,12 @@ const PlaceItemCard = ({
       const style = window.getComputedStyle(element);
       const nameLineHeight = parseFloat(style.lineHeight);
       const nameHeight = element.clientHeight;
+      if (
+        nameHeight <= 0 ||
+        !Number.isFinite(nameLineHeight) ||
+        nameLineHeight <= 0
+      )
+        return;
 
       const nameLineCount = Math.round(nameHeight / nameLineHeight);
       const tagCount = Math.max(1, 4 - nameLineCount);

@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw';
 
 export const getReviewStats = http.get(
-  '/sejonglife/api/places/:placeId/reviews/summary',
+  '*/api/places/:placeId/reviews/summary',
   ({ params }) => {
     const { placeId } = params;
     const mockReviewStats = {
@@ -28,7 +28,7 @@ export const getReviewStats = http.get(
 );
 
 export const getReviewDetail = http.get(
-  '/sejonglife/api/places/:placeId/reviews',
+  '*/api/places/:placeId/reviews',
   ({ params }) => {
     const { placeId } = params;
     const mockReviews = [
@@ -181,7 +181,14 @@ export const getReviewDetail = http.get(
       return HttpResponse.json(
         {
           message: '리뷰 목록 조회 성공',
-          data: mockReviews,
+          data: mockReviews.map((review) => ({
+            ...review,
+            isAuthor: false,
+            images: review.images.map((url, index) => ({
+              url,
+              imageId: index + 1,
+            })),
+          })),
         },
         { status: 200 },
       );

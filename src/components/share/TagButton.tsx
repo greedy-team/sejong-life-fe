@@ -5,6 +5,7 @@ interface TagButtonProps {
   onClick?: () => void;
   className?: string;
   size?: string;
+  pressed?: boolean;
 }
 
 const TagButton = ({
@@ -12,6 +13,7 @@ const TagButton = ({
   onClick,
   className = '',
   size = 'small',
+  pressed,
 }: TagButtonProps) => {
   let sizeStyle = 'px-3 py-1.5 text-[10px] font-semibold';
 
@@ -26,6 +28,7 @@ const TagButton = ({
   return (
     <button
       type="button"
+      aria-pressed={pressed}
       onClick={onClick}
       className={`w-fit cursor-pointer rounded-full bg-[#F3F4F5] text-[#2C3037] select-none hover:bg-[#EEEFF1] ${sizeStyle} ${className}`}
     >

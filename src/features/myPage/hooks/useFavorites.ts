@@ -3,13 +3,14 @@ import { toast } from 'react-toastify';
 import { deleteFavoritePlace } from '../../explore/apis/deleteFavoritePlace';
 import { addFavoritePlace } from '../../explore/apis/addFavoritePlace';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
-import {
-  useMyPlacesQuery,
-  myPlacesQueryKey,
-} from '../queries/useMyPlacesQuery';
+import { useMyPlacesQuery } from '../queries/useMyPlacesQuery';
+import { useAuth } from '../../../hooks/useAuth';
+import { queryKeys } from '../../../lib/query/queryKeys';
 
 export function useFavorites() {
   const queryClient = useQueryClient();
+  const { session } = useAuth();
+  const cacheId = session?.cacheId;
   const { data: favorites = [], isLoading } = useMyPlacesQuery();
 
   const favoriteSet = useMemo(() => {
@@ -17,8 +18,15 @@ export function useFavorites() {
   }, [favorites]);
 
   const refresh = useCallback(async () => {
-    await queryClient.invalidateQueries({ queryKey: myPlacesQueryKey });
-  }, [queryClient]);
+    await Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.session.favorites(cacheId),
+      }),
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.session.profile(cacheId),
+      }),
+    ]);
+  }, [cacheId, queryClient]);
 
   const addMutation = useMutation({
     mutationFn: (placeId: number) => addFavoritePlace(placeId),

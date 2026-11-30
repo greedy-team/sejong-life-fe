@@ -5,7 +5,7 @@ const HeaderWithBack = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
-  const { place } = usePlaceDetail(id);
+  const { data: place } = usePlaceDetail(id);
   const isMyReviewPage = location.pathname.startsWith('/mypage/myReviews');
   const isMyPlacePage = location.pathname.startsWith('/mypage/myPlaces');
 

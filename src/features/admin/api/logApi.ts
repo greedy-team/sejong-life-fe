@@ -1,5 +1,6 @@
 import { fetchEventSource } from '@microsoft/fetch-event-source';
 import { authApi } from '../../../api/api';
+import { getSession } from '../../../lib/auth/session';
 import type { LogStreamParams, AdminReviewsResponse } from '../model/types';
 
 const BASE_URL = import.meta.env.VITE_API_URL;
@@ -45,7 +46,11 @@ export const connectLogStream = (
   callbacks: LogStreamCallbacks,
   abortController: AbortController,
 ): void => {
-  const token = localStorage.getItem('accessToken');
+  const session = getSession();
+  if (!session) {
+    callbacks.onError?.(new Error('로그인이 필요한 서비스입니다.'));
+    return;
+  }
   const queryParams = new URLSearchParams({
     studentId: params.studentId,
     role: params.role,
@@ -53,7 +58,7 @@ export const connectLogStream = (
 
   fetchEventSource(`${BASE_URL}api/admin/reviews/stream?${queryParams}`, {
     headers: {
-      Authorization: `Bearer ${token}`,
+      Authorization: `Bearer ${session.accessToken}`,
     },
     signal: abortController.signal,
     onopen: async (response) => {

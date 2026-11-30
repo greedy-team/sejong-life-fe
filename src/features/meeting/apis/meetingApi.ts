@@ -54,9 +54,12 @@ export const kakaoLogin = async ({
   code: string;
   state: string;
 }) => {
-  const response = await api.post('/api/meeting/auth/kakao/login', {
-    code,
-    state,
-  });
+  const response = await api.post<LoginResponse>(
+    '/api/meeting/auth/kakao/login',
+    {
+      code,
+      state,
+    },
+  );
   return response.data;
 };
