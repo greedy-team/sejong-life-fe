@@ -51,7 +51,7 @@ const ExploreItem = () => {
   const places = data?.places ?? [];
 
   return (
-    <div className="flex w-full flex-col gap-4 py-15">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 py-15">
       <div className="flex items-center gap-0.5">
         <PartnershipFilter
           selected={filters.isPartnershipOnly}
@@ -96,18 +96,16 @@ const ExploreItem = () => {
       )}
       {data && (
         <>
-          <div className="mx-auto flex max-w-6xl">
-            <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {places.map((place) => (
-                <PlaceItemCard
-                  key={place.placeId}
-                  placeInfo={place}
-                  className="w-full"
-                  isFavorite={isFavorite(place.placeId)}
-                  onToggleFavorite={handleToggleFavorite}
-                />
-              ))}
-            </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {places.map((place) => (
+              <PlaceItemCard
+                key={place.placeId}
+                placeInfo={place}
+                fluid
+                isFavorite={isFavorite(place.placeId)}
+                onToggleFavorite={handleToggleFavorite}
+              />
+            ))}
           </div>
           <PlacePagination
             pageInfo={data.page}

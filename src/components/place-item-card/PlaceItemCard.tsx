@@ -9,6 +9,7 @@ import FavoriteButton from '../share/FavoriteButton';
 interface PlaceItemCardProps {
   placeInfo: PlaceProps;
   className?: string;
+  fluid?: boolean;
   showDeleteButton?: boolean;
   showFavoriteButton?: boolean;
   isFavorite?: boolean;
@@ -18,6 +19,7 @@ interface PlaceItemCardProps {
 const PlaceItemCard = ({
   placeInfo,
   className,
+  fluid = false,
   showDeleteButton = false,
   showFavoriteButton = true,
   isFavorite = false,
@@ -65,7 +67,7 @@ const PlaceItemCard = ({
 
   return (
     <div
-      className={`relative h-[190px] w-[80vw] cursor-pointer overflow-hidden rounded-xl border-2 border-transparent shadow-sm transition-all duration-200 hover:bg-[#fafafa] sm:w-[330px] ${className}`}
+      className={`relative h-[190px] min-w-0 cursor-pointer overflow-hidden rounded-xl border-2 border-transparent shadow-sm transition-all duration-200 hover:bg-[#fafafa] ${fluid ? 'w-full' : 'w-[80vw] sm:w-[330px]'} ${className}`}
       onClick={() =>
         navigate(`/detail/${placeInfo.placeId}`, {
           state: { from: location.pathname + location.search },

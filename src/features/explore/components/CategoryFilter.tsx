@@ -45,23 +45,23 @@ const CategoryFilter = () => {
   }
 
   return (
-    <div>
-      <div className="mx-auto flex grid w-[90%] grid-cols-3 justify-center gap-x-4 gap-y-2 sm:w-[70%] md:w-[50%] lg:w-[80%] lg:grid-cols-6">
-        {categories?.map((category) => (
-          <button
-            key={category.categoryId}
-            className={`lg:text-m relative z-10 flex h-[46px] w-[100px] shrink-0 cursor-pointer items-center justify-center rounded-xl text-sm font-semibold transition-colors duration-100 hover:scale-105 lg:w-[120px] ${isSelected(category) ? 'bg-gray-200' : 'bg-gray-100'} `}
-            type="button"
-            aria-pressed={isSelected(category)}
-            onClick={() => setCategory(category.categoryName)}
-          >
-            <div className="flex shrink-0 items-center gap-1">
-              {getEmoji(category.categoryName)}
-              <span className="shrink-0">{category.categoryName}</span>
-            </div>
-          </button>
-        ))}
-      </div>
+    <div
+      role="group"
+      aria-label="장소 카테고리"
+      className="mx-auto grid w-full max-w-3xl grid-cols-3 gap-2 md:grid-cols-6"
+    >
+      {categories?.map((category) => (
+        <button
+          key={category.categoryId}
+          className={`flex min-h-11 min-w-0 cursor-pointer items-center justify-center gap-1 rounded-xl px-1 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700 [&>img]:size-5 [&>img]:shrink-0 ${isSelected(category) ? 'bg-gray-200' : 'bg-gray-100'}`}
+          type="button"
+          aria-pressed={isSelected(category)}
+          onClick={() => setCategory(category.categoryName)}
+        >
+          {getEmoji(category.categoryName)}
+          <span className="min-w-0 break-words">{category.categoryName}</span>
+        </button>
+      ))}
     </div>
   );
 };
