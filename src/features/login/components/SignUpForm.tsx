@@ -14,7 +14,7 @@ interface SignUpFormProps {
 }
 
 const SignUpForm = ({ onClose }: SignUpFormProps) => {
-  const { setIsLoggedIn } = useAuth();
+  const { startSession } = useAuth();
   const [signUpForm, setSignUpForm] = useState<SignUpFormData>(() => {
     const savedStudentId = localStorage.getItem('studentId') || '';
     const savedName = localStorage.getItem('name') || '';
@@ -43,13 +43,12 @@ const SignUpForm = ({ onClose }: SignUpFormProps) => {
 
     try {
       const data = await requestSignUp(signUpForm);
-      localStorage.setItem('accessToken', data.data);
+      startSession(data.data);
       localStorage.removeItem('signUpToken');
       localStorage.removeItem('name');
       localStorage.removeItem('studentId');
 
       toast.success('회원가입에 성공하였습니다.');
-      setIsLoggedIn(true);
       onClose();
     } catch (error) {
       console.error('회원가입 실패: ', error);

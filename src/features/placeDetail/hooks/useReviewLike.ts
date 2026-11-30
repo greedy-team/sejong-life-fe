@@ -1,4 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '../../../lib/query/queryKeys';
+import type { Review } from '../../../types/type';
 import { useAuth } from '../../../hooks/useAuth';
 import { addReviewLike, removeReviewLike } from '../apis/reviewApi';
 import axios from 'axios';
@@ -10,7 +13,9 @@ export const useReviewLike = (
   initialLiked: boolean,
   initialLikeCount: number,
 ) => {
-  const { isLoggedIn } = useAuth();
+  const { session, isLoggedIn } = useAuth();
+  const queryClient = useQueryClient();
+  const pending = useRef(false);
   const [isLiked, setIsLiked] = useState(initialLiked);
   const [likeCount, setLikeCount] = useState(initialLikeCount);
 
@@ -25,16 +30,20 @@ export const useReviewLike = (
   }, [isLoggedIn, initialLiked, initialLikeCount]);
 
   const handleLike = async () => {
-    if (!isLoggedIn) {
+    if (!session) {
       toast.error('로그인이 필요합니다.');
       return;
     }
 
+    if (pending.current) return;
+    pending.current = true;
+
     const prevLiked = isLiked;
     const prevLikeCount = likeCount;
 
-    setIsLiked(!isLiked);
-    setLikeCount(isLiked ? likeCount - 1 : likeCount + 1);
+    const nextLikeCount = prevLiked ? prevLikeCount - 1 : prevLikeCount + 1;
+    setIsLiked(!prevLiked);
+    setLikeCount(nextLikeCount);
 
     try {
       if (prevLiked) {
@@ -42,6 +51,18 @@ export const useReviewLike = (
       } else {
         await addReviewLike(placeId, reviewId);
       }
+      queryClient.setQueryData<Review[]>(
+        queryKeys.session.placeReviews(session.cacheId, placeId),
+        (reviews) =>
+          reviews?.map((review) =>
+            review.reviewId === reviewId
+              ? { ...review, liked: !prevLiked, likeCount: nextLikeCount }
+              : review,
+          ),
+      );
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.reviews.list(placeId),
+      });
     } catch (err) {
       setIsLiked(prevLiked);
       setLikeCount(prevLikeCount);
@@ -55,6 +76,8 @@ export const useReviewLike = (
       } else {
         toast.error('알 수 없는 오류가 발생했습니다.');
       }
+    } finally {
+      pending.current = false;
     }
   };
 

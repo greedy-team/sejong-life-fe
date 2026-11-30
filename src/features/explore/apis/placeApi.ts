@@ -1,6 +1,6 @@
 import type { Coordinates, Place, PlaceSortType } from '../../../types/type';
 import { api } from '../../../api/api';
-import { PLACE_SORT_TYPES } from '../constants/sortOptions';
+import { DEFAULT_PLACE_SORT, PLACE_SORT_TYPES } from '../constants/sortOptions';
 
 export interface FetchFilteredPlacesParams {
   category: string;
@@ -13,42 +13,37 @@ export interface FetchFilteredPlacesParams {
   size: number;
 }
 
-// 필터된 장소 api
-export const fetchFilteredPlaces = async ({
-  category,
-  tags,
-  isPartnershipOnly,
-  sortType,
-  coords,
-  keyword,
-  page,
-  size,
-}: FetchFilteredPlacesParams): Promise<Place> => {
-  try {
-    const params = new URLSearchParams();
-    params.append('category', category);
+export const fetchFilteredPlaces = async (
+  {
+    category = '전체',
+    tags = [],
+    isPartnershipOnly = false,
+    sortType = DEFAULT_PLACE_SORT,
+    coords = null,
+    keyword = '',
+    page = 0,
+    size = 9,
+  }: Partial<FetchFilteredPlacesParams>,
+  signal?: AbortSignal,
+): Promise<Place> => {
+  const params = new URLSearchParams({
+    category,
+    partnershipOnly: String(isPartnershipOnly),
+    sortType,
+    page: String(page),
+    size: String(size),
+  });
 
-    tags.forEach((tag) => params.append('tags', tag));
+  tags.forEach((tag) => params.append('tags', tag));
 
-    params.append('partnershipOnly', String(isPartnershipOnly));
-
-    params.append('sortType', sortType);
-
-    if (sortType === PLACE_SORT_TYPES.DISTANCE && coords) {
-      params.append('latitude', String(coords.latitude));
-      params.append('longitude', String(coords.longitude));
-    }
-
-    params.append('page', String(page));
-    params.append('size', String(size));
-
-    const trimmedKeyword = keyword.trim();
-    if (trimmedKeyword) params.append('keyword', trimmedKeyword);
-
-    const response = await api.get(`/api/places?${params.toString()}`);
-    return response.data;
-  } catch (error) {
-    console.error('필터된 장소 조회 실패:', error);
-    throw error;
+  if (sortType === PLACE_SORT_TYPES.DISTANCE && coords) {
+    params.set('latitude', String(coords.latitude));
+    params.set('longitude', String(coords.longitude));
   }
+
+  const trimmedKeyword = keyword.trim();
+  if (trimmedKeyword) params.set('keyword', trimmedKeyword);
+
+  const response = await api.get<Place>('/api/places', { params, signal });
+  return response.data;
 };

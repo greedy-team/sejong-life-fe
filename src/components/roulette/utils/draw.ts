@@ -32,7 +32,7 @@ export const drawRoulette = (
     ctx.stroke();
 
     //각도 따라 글씨 크기 동적 계산
-    let baseFontSize = Math.floor(radius / 14); // 기본 사이즈
+    const baseFontSize = Math.floor(radius / 14); // 기본 사이즈
     let fontSize = baseFontSize;
 
     if (arc < 0.3) {

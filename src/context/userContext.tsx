@@ -1,11 +1,21 @@
-import { createContext, useState, useEffect } from 'react';
+import { createContext, useEffect, useRef, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  clearInvalidSession,
+  endSession,
+  getSession,
+  startSession,
+  subscribeToSession,
+} from '../lib/auth/session';
+import { queryKeys } from '../lib/query/queryKeys';
 
 interface AuthContextType {
+  session: ReturnType<typeof getSession>;
   isLoggedIn: boolean;
-  setIsLoggedIn: (value: boolean) => void;
-  studentId: number | null;
-  setStudentId: (value: number | null) => void;
+  studentId: string | null;
+  startSession: typeof startSession;
+  endSession: () => void;
 }
 
 export const AuthContext = createContext<AuthContextType | undefined>(
@@ -13,54 +23,52 @@ export const AuthContext = createContext<AuthContextType | undefined>(
 );
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [studentId, setStudentId] = useState<number | null>(null);
-
-  const decodeToken = (token: string) => {
-    try {
-      const payload = JSON.parse(atob(token.split('.')[1]));
-      return payload.sub;
-    } catch (e) {
-      return null;
-    }
-  };
-
-  const isTokenExpired = (token: string) => {
-    try {
-      const payload = JSON.parse(atob(token.split('.')[1]));
-      const exp = payload.exp;
-
-      if (!exp) return true;
-
-      const now = Math.floor(Date.now() / 1000);
-      return exp < now;
-    } catch (e) {
-      return true;
-    }
-  };
+  const session = useSyncExternalStore(subscribeToSession, getSession);
+  const cacheId = session?.cacheId;
+  const previousCacheId = useRef(cacheId);
+  const queryClient = useQueryClient();
 
   useEffect(() => {
-    const handleStorageChange = () => {
-      const token = localStorage.getItem('accessToken');
+    if (
+      previousCacheId.current !== undefined &&
+      previousCacheId.current !== cacheId
+    ) {
+      queryClient.removeQueries({
+        queryKey: queryKeys.session.scope(previousCacheId.current),
+      });
+    }
+    previousCacheId.current = cacheId;
+  }, [cacheId, queryClient]);
 
-      if (token && !isTokenExpired(token)) {
-        setIsLoggedIn(true);
-        const id = decodeToken(token);
-        setStudentId(id);
+  useEffect(() => {
+    if (!session) {
+      clearInvalidSession();
+      return;
+    }
+
+    let timeout: number;
+    const scheduleExpiry = () => {
+      const remaining = session.expiresAt - Date.now();
+      if (remaining <= 0) {
+        endSession(session.accessToken);
       } else {
-        setIsLoggedIn(false);
-        setStudentId(null);
-        localStorage.removeItem('accessToken');
+        timeout = window.setTimeout(
+          scheduleExpiry,
+          Math.min(remaining, 2_147_483_647),
+        );
       }
     };
 
-    handleStorageChange();
+    scheduleExpiry();
+    return () => window.clearTimeout(timeout);
+  }, [session]);
 
-    window.addEventListener('storage', handleStorageChange);
-    return () => window.removeEventListener('storage', handleStorageChange);
-  }, []);
-
-  const value = { isLoggedIn, setIsLoggedIn, studentId, setStudentId };
-
+  const value = {
+    session,
+    isLoggedIn: session !== null,
+    studentId: session?.studentId ?? null,
+    startSession,
+    endSession: () => endSession(),
+  };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

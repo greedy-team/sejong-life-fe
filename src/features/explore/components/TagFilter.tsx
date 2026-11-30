@@ -1,62 +1,26 @@
-import { useState, useRef, useMemo } from 'react';
-import type { TagProps } from '../../../types/type';
+import { useState, useRef } from 'react';
 import TagButton from '../../../components/share/TagButton';
-import { useLocation, useNavigate } from 'react-router-dom';
+import RequestError from '../../../components/share/RequestError';
+import { usePlaceFilters } from '../hooks/usePlaceFilters';
 import { useCategoryLists, useCategoryTagLists } from '../hooks/queries';
 
 const TagFilter = () => {
-  const location = useLocation();
-  const navigate = useNavigate();
-  const params = new URLSearchParams(location.search);
-  const categoryName = params.get('category');
+  const { filters, toggleTag } = usePlaceFilters();
   const [isBottom, setIsBottom] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const { data: categories = [] } = useCategoryLists();
-
-  const categoryId = useMemo(() => {
-    if (!categoryName || categories.length === 0) return undefined;
-    const matchedCategory = categories.find(
-      (category) => category.categoryName === categoryName,
-    );
-    return matchedCategory?.categoryId;
-  }, [categoryName, categories]);
-
-  const { data: tags = [] } = useCategoryTagLists(categoryId);
-
-  const updateQueryParams = (newSelectedTags: TagProps[]) => {
-    const searchParams = new URLSearchParams(location.search);
-
-    searchParams.delete('tags');
-    newSelectedTags.forEach((tag) => {
-      searchParams.append('tags', tag.tagName);
-    });
-
-    navigate({ search: searchParams.toString() }, { replace: true });
-  };
-
-  const toggleTag = (tag: TagProps) => {
-    const searchParams = new URLSearchParams(location.search);
-    const tagsFromQuery = new Set(searchParams.getAll('tags'));
-
-    if (tagsFromQuery.has(tag.tagName)) {
-      tagsFromQuery.delete(tag.tagName);
-    } else {
-      tagsFromQuery.add(tag.tagName);
-    }
-
-    const newSelectedTags = tags.filter((t) => tagsFromQuery.has(t.tagName));
-    updateQueryParams(newSelectedTags);
-  };
-
-  const isSelected = (tag: TagProps) => {
-    const searchParams = new URLSearchParams(location.search);
-    const tagsFromQuery = searchParams.getAll('tags');
-    return tagsFromQuery.includes(tag.tagName);
-  };
-
-  const handleTagClick = (tag: TagProps) => {
-    toggleTag(tag);
-  };
+  const { data: categories } = useCategoryLists();
+  const categoryId = categories?.find(
+    (category) => category.categoryName === filters.category,
+  )?.categoryId;
+  const {
+    data: tags = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useCategoryTagLists(
+    categoryId,
+    filters.category === '전체' || Boolean(categories),
+  );
 
   const handleScroll = () => {
     const el = scrollRef.current;
@@ -65,6 +29,24 @@ const TagFilter = () => {
     const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 5;
     setIsBottom(atBottom);
   };
+
+  if (isLoading) {
+    return (
+      <p role="status" className="text-center">
+        태그를 불러오는 중...
+      </p>
+    );
+  }
+
+  if (isError) {
+    return (
+      <RequestError onRetry={() => refetch()}>
+        태그를 불러오지 못했어요.
+      </RequestError>
+    );
+  }
+
+  if (tags.length === 0) return null;
 
   return (
     <div className="relative m-auto w-[85%] rounded-md">
@@ -77,8 +59,9 @@ const TagFilter = () => {
           <TagButton
             key={tag.tagId}
             size="large"
-            onClick={() => handleTagClick(tag)}
-            className={`transition-property cursor-pointer duration-200 ${isSelected(tag) ? 'opacity-100' : 'opacity-50'} `}
+            pressed={filters.tags.includes(tag.tagName)}
+            onClick={() => toggleTag(tag.tagName)}
+            className={`transition-property cursor-pointer duration-200 ${filters.tags.includes(tag.tagName) ? 'opacity-100' : 'opacity-50'} `}
           >
             {tag.tagName}
           </TagButton>

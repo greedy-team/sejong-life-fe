@@ -1,39 +1,24 @@
 import { useParams } from 'react-router-dom';
 import Spinner from '../../components/share/Spinner';
+import { usePlaceDetail } from '../placeDetail/hooks';
 import PhotoStrip from '../placeDetail/PhotoStrip';
-import ReviewCard from '../placeDetail/place-review-card/ReviewCard';
-import {
-  usePlaceDetail,
-  usePlaceReview,
-  useReviewStats,
-} from '../placeDetail/hooks';
-import ReviewStatsSection from '../placeDetail/ReviewStatsSection';
+import PlaceDetailsError from '../placeDetail/PlaceDetailsError';
+import PlaceReviews from '../placeDetail/PlaceReviews';
 
 const AllReviewSection = () => {
-  const { id } = useParams<{ id: string }>();
-  const { place } = usePlaceDetail(id!);
-  const { stats, refetchStats } = useReviewStats(id!);
-  const { reviews, handleDeleteReview } = usePlaceReview(id!, refetchStats);
+  const { id = '' } = useParams<{ id: string }>();
+  const place = usePlaceDetail(id);
 
-  if (!place || !stats) return <Spinner />;
+  if (place.isLoading) return <Spinner />;
+  if (!place.data)
+    return (
+      <PlaceDetailsError error={place.error} onRetry={() => place.refetch()} />
+    );
 
   return (
     <div className="mx-auto mt-12 flex w-[75%] max-w-screen-lg flex-col items-center gap-10 overflow-y-auto">
-      <PhotoStrip images={place.images.map((image) => image.url)} />
-      <ReviewStatsSection stats={stats} />
-      <div className="flex w-full flex-col">
-        {reviews.map((review) => (
-          <>
-            <div className="flex w-full border border-gray-100" />
-            <ReviewCard
-              key={review.reviewId}
-              review={review}
-              placeId={id!}
-              onDelete={handleDeleteReview}
-            />
-          </>
-        ))}
-      </div>
+      <PhotoStrip images={place.data.images.map((image) => image.url)} />
+      <PlaceReviews placeId={id} />
     </div>
   );
 };

@@ -16,6 +16,19 @@ export const queryKeys = {
     lists: () => [...queryKeys.reviews.all, 'list'] as const,
     list: (placeId: string) => [...queryKeys.reviews.lists(), placeId] as const,
     detail: (id: string) => [...queryKeys.reviews.all, id] as const,
+    summary: (placeId: string) =>
+      [...queryKeys.reviews.all, 'summary', placeId] as const,
+  },
+  session: {
+    scope: (cacheId: number | undefined) => ['session', cacheId] as const,
+    favorites: (cacheId: number | undefined) =>
+      [...queryKeys.session.scope(cacheId), 'favorites'] as const,
+    reviews: (cacheId: number | undefined) =>
+      [...queryKeys.session.scope(cacheId), 'reviews'] as const,
+    profile: (cacheId: number | undefined) =>
+      [...queryKeys.session.scope(cacheId), 'profile'] as const,
+    placeReviews: (cacheId: number, placeId: string) =>
+      [...queryKeys.session.scope(cacheId), 'placeReviews', placeId] as const,
   },
   categories: {
     all: ['categories'] as const,

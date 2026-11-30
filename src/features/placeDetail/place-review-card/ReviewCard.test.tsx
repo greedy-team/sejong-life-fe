@@ -1,11 +1,13 @@
+import { screen } from '@testing-library/react';
+import { describe, expect, test, vi } from 'vitest';
+import { renderWithProviders } from '../../../test/renderWithProviders';
+import type { Review } from '../../../types/type';
 import ReviewCard from './ReviewCard';
-import { setupServer } from 'msw/node';
-import { http, HttpResponse } from 'msw';
-import { describe, afterAll, afterEach, beforeAll, expect, test } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
 
-const mockReview = {
+const mockReview: Review = {
   reviewId: 1,
+  liked: false,
+  isAuthor: false,
   userId: 1,
   studentId: 21011111,
   rating: 4,
@@ -14,8 +16,8 @@ const mockReview = {
   likeCount: 24,
   createdAt: '2025-08-21T14:35:50.123456',
   images: [
-    'https://search.pstatic.net/common/?src=http%3A%2F%2Fblogfiles.naver.net%2FMjAyMzAxMzFfMTUy%2FMDAxNjc1MTM1NDkyNjcz.A582PyJHvoRO8lKE8Ri3FPLghkGfAar42Mu9kw9WeYsg.HiLMoSYNRcnqV8J_0RlwAfqCcormP-iXtsfCfl2rXJkg.JPEG.gotsla_0505%2FIMG_6898.jpg&type=a340',
-    'https://search.pstatic.net/common/?src=http%3A%2F%2Fblogfiles.naver.net%2FMjAyMzA1MzFfMjg5%2FMDAxNjg1NDYxNzI4NjYy.mPJDvCIfgJ9WxN84RXqsnVitIAWq6HXCkxY19LpPhn4g.gM2LpfoQeGCLcCVhSzUZJwYBGMjEoW1sQZrhboZySfgg.JPEG.mimibus74%2Foutput_2844177903.jpg&type=a340',
+    { imageId: 1, url: '/review-1.jpg' },
+    { imageId: 2, url: '/review-2.jpg' },
   ],
   tags: [
     { tagId: 1, tagName: '맛있어요' },
@@ -24,65 +26,34 @@ const mockReview = {
   ],
 };
 
-const mockReviewNoImage = {
-  ...mockReview,
-  images: [],
-};
+const renderReview = (review: Review) =>
+  renderWithProviders(
+    <ReviewCard review={review} placeId="1" onDelete={vi.fn()} />,
+  );
 
-const server = setupServer(
-  http.get('/sejonglife/api/places/:placeId/reviews', () => {
-    return HttpResponse.json(
-      {
-        message: '해당 장소 리뷰 목록 조회 성공',
-        data: mockReview,
-      },
-      { status: 200 },
+describe('ReviewCard', () => {
+  test('리뷰 정보와 태그를 렌더링한다', () => {
+    renderReview(mockReview);
+
+    expect(screen.getByText('21학번')).toBeInTheDocument();
+    expect(screen.getByText('2025.08.21')).toBeInTheDocument();
+    expect(screen.getByText(mockReview.content)).toBeInTheDocument();
+    expect(screen.getByTestId('review-rating')).toBeInTheDocument();
+    mockReview.tags.forEach((tag) =>
+      expect(screen.getByText(`# ${tag.tagName}`)).toBeInTheDocument(),
     );
-  }),
-);
-
-beforeAll(() => server.listen());
-afterEach(() => server.resetHandlers());
-afterAll(() => server.close());
-
-describe('ReciewCard Component', () => {
-  test('리뷰의 모든 필수 정보가 올바르게 렌더링 되어야 합니다.', async () => {
-    render(<ReviewCard review={mockReview} />);
-
-    await waitFor(() => {
-      //닉네임(학번)
-      expect(screen.getByText('21학번')).toBeInTheDocument();
-      //작성날짜
-      expect(screen.getByText('2025.08.21')).toBeInTheDocument();
-      //텍스트 내용
-      expect(screen.getByText(mockReview.content)).toBeInTheDocument();
-      //별점
-      const ratingElement = screen.getByTestId('review-rating');
-      expect(ratingElement).toBeInTheDocument();
-      //태그
-      mockReview.tags.forEach((tag) => {
-        expect(screen.getByText(`# ${tag.tagName}`)).toBeInTheDocument();
-      });
-      //좋아요 수
-      expect(screen.getByText(/24/)).toBeInTheDocument();
-    });
+    expect(screen.getByRole('button', { name: /24/ })).toBeInTheDocument();
   });
 
-  test('리뷰에 이미지가 있는 경우 올바른 개수의 이미지를 렌더링 해야합니다.', async () => {
-    render(<ReviewCard review={mockReview} />);
-    await waitFor(() => {
-      const reviewImages = screen.queryAllByRole('img', {
-        name: /리뷰 사진/,
-      });
-      expect(reviewImages).toHaveLength(2);
-    });
+  test('리뷰 사진을 모두 렌더링한다', () => {
+    renderReview(mockReview);
+
+    expect(screen.getAllByRole('img', { name: /리뷰 사진/ })).toHaveLength(2);
   });
 
-  test('리뷰에 이미지가 없는 경우 이미지를 영역을 렌더링하지 않아야합니다.', async () => {
-    render(<ReviewCard review={mockReviewNoImage} />);
-    await waitFor(() => {
-      const reviewImages = screen.queryAllByRole('img', { name: /리뷰 사진/ });
-      expect(reviewImages).toHaveLength(0);
-    });
+  test('리뷰 사진이 없으면 사진을 표시하지 않는다', () => {
+    renderReview({ ...mockReview, images: [] });
+
+    expect(screen.queryAllByRole('img', { name: /리뷰 사진/ })).toHaveLength(0);
   });
 });

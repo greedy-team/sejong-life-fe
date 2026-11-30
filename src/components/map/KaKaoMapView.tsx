@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { loadKakaoMap } from '../../lib/map/loadKakaoMap';
 import MapNavigateButton from '../share/MapNavigateButton';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { usePartnershipPlacesForMap } from '../../features/map/hooks/usePartnershipPlacesForMap';
 import { ICONS } from '../../features/share/constants/icons';
 import { PartnershipPlaceCard } from './PartnershipPlaceCard';
 import MapCategorySelector from './MapCategorySelector';
 import type { PlaceProps } from '../../types/type';
-import Spinner from '../share/Spinner';
+import RequestError from '../share/RequestError';
 
 type Props = {
   lat?: number;
@@ -48,36 +48,47 @@ export default function KakaoMapView({
   lng = DEFAULT_MAP_CENTER.lng,
   level = 4,
 }: Props) {
-  const mapRef = useRef<HTMLDivElement | null>(null);
-  const kakaoRef = useRef<any>(null);
-  const mapObjRef = useRef<any>(null);
-  const clustererRef = useRef<any>(null);
-  const markersRef = useRef<any[]>([]);
+  const mapRef = useRef<HTMLDivElement>(null);
+  const kakaoRef = useRef<Awaited<ReturnType<typeof loadKakaoMap>> | null>(
+    null,
+  );
+  type Maps = NonNullable<typeof kakaoRef.current>['maps'];
+  const mapObjRef = useRef<InstanceType<Maps['Map']> | null>(null);
+  const clustererRef = useRef<InstanceType<Maps['MarkerClusterer']> | null>(
+    null,
+  );
+  const myOverlayLocationRef = useRef<InstanceType<
+    Maps['CustomOverlay']
+  > | null>(null);
 
   const [selectedCategory, setSelectedCategory] = useState('전체');
-
-  const navigate = useNavigate();
-  const { data: places } = usePartnershipPlacesForMap(selectedCategory);
-  const pinImage = ICONS.greenPin;
-  const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [selectedPlace, setSelectedPlace] = useState<PlaceProps | null>(null);
   const [mapReady, setMapReady] = useState(false);
   const [isLocating, setIsLocating] = useState(false);
-  const myOverlayLocationRef = useRef<any>(null);
-  const [isMapLoading, setIsMapLoading] = useState(true);
+  const [mapError, setMapError] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
-  const openCard = (place: PlaceProps) => {
-    setSelectedPlace(place);
-    setIsSheetOpen(true);
-  };
-
-  const closeCard = () => {
-    setIsSheetOpen(false);
-    setSelectedPlace(null);
-  };
+  const appKey = (
+    import.meta.env.VITE_KAKAO_JS_KEY as string | undefined
+  )?.trim();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const from: unknown = location.state?.from;
+  const listPath =
+    typeof from === 'string' &&
+    (from === '/explore' || from.startsWith('/explore?'))
+      ? from
+      : '/explore';
+  const {
+    data: places,
+    isError: placesError,
+    refetch,
+  } = usePartnershipPlacesForMap(selectedCategory, mapReady);
 
   const moveToMyLocation = () => {
-    if (!mapReady || !mapObjRef.current || !kakaoRef.current) return;
+    const map = mapObjRef.current;
+    const kakao = kakaoRef.current;
+    if (!mapReady || !map || !kakao) return;
 
     if (!navigator.geolocation) {
       alert('이 브라우저는 위치 기능을 지원하지 않아요!');
@@ -88,13 +99,13 @@ export default function KakaoMapView({
 
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        if (mapObjRef.current !== map) return;
         const { latitude, longitude } = pos.coords;
-        const kakao = kakaoRef.current;
 
         const latlng = new kakao.maps.LatLng(latitude, longitude);
 
-        mapObjRef.current.setCenter(latlng);
-        mapObjRef.current.setLevel(3);
+        map.setCenter(latlng);
+        map.setLevel(3);
 
         if (myOverlayLocationRef.current) {
           myOverlayLocationRef.current.setPosition(latlng);
@@ -104,12 +115,13 @@ export default function KakaoMapView({
             content: MY_LOCATION_OVERLAY_CONTENT,
             yAnchor: 0.5,
           });
-          myOverlayLocationRef.current.setMap(mapObjRef.current);
+          myOverlayLocationRef.current.setMap(map);
         }
 
         setIsLocating(false);
       },
       (err) => {
+        if (mapObjRef.current !== map) return;
         setIsLocating(false);
 
         if (err.code === err.PERMISSION_DENIED) {
@@ -126,34 +138,20 @@ export default function KakaoMapView({
   };
 
   useEffect(() => {
-    const key = import.meta.env.VITE_KAKAO_JS_KEY as string | undefined;
-    if (!key) {
-      console.error('VITE_KAKAO_JS_KEY가 .env에 없습니다.');
-      return;
-    }
-    if (!mapRef.current) return;
+    const element = mapRef.current;
+    if (!appKey || !element) return;
 
     let cancelled = false;
+    let removeMapListener: (() => void) | undefined;
+    setMapReady(false);
+    setIsLocating(false);
 
-    setIsMapLoading(true);
-
-    loadKakaoMap(key)
+    loadKakaoMap(appKey)
       .then((kakao) => {
         if (cancelled) return;
 
-        kakaoRef.current = kakao;
-
         const center = new kakao.maps.LatLng(lat, lng);
-
-        if (mapObjRef.current) {
-          mapObjRef.current.setCenter(center);
-          mapObjRef.current.setLevel(level);
-          return;
-        }
-
-        const map = new kakao.maps.Map(mapRef.current, { center, level });
-        mapObjRef.current = map;
-
+        const map = new kakao.maps.Map(element, { center, level });
         const clusterer = new kakao.maps.MarkerClusterer({
           map: map, // 마커들이 클러스터링 될 지도 객체
           averageCenter: true, // 클러스터에 포함된 마커들의 평균 위치를 클러스터 마커 위치로 설정
@@ -173,98 +171,130 @@ export default function KakaoMapView({
             },
           ],
         });
+        const closeCard = () => setSelectedPlace(null);
+        kakao.maps.event.addListener(map, 'click', closeCard);
+        removeMapListener = () =>
+          kakao.maps.event.removeListener(map, 'click', closeCard);
+
+        kakaoRef.current = kakao;
+        mapObjRef.current = map;
         clustererRef.current = clusterer;
         setMapReady(true);
-        setIsMapLoading(false);
-
-        kakao.maps.event.addListener(map, 'click', () => {
-          closeCard();
-        });
       })
-      .catch((err) => {
-        console.error('카카오맵 로드 실패', err);
-        setIsMapLoading(false);
+      .catch(() => {
+        if (!cancelled) setMapError(true);
       });
 
     return () => {
       cancelled = true;
+      removeMapListener?.();
+      myOverlayLocationRef.current?.setMap(null);
+      myOverlayLocationRef.current = null;
+      mapObjRef.current = null;
+      clustererRef.current = null;
+      kakaoRef.current = null;
     };
-  }, [lat, lng, level]);
+  }, [appKey, lat, lng, level, loadAttempt]);
 
   useEffect(() => {
-    if (!mapReady) return;
-
     const kakao = kakaoRef.current;
     const clusterer = clustererRef.current;
-    if (!kakao || !clusterer) return;
-
-    // 기존 마커 제거
-    clusterer.clear();
-    markersRef.current = [];
-
-    if (!places || places.length === 0) return;
+    if (!mapReady || !kakao || !clusterer || !places?.length) return;
 
     const markerImage = new kakao.maps.MarkerImage(
-      pinImage,
+      ICONS.greenPin,
       new kakao.maps.Size(35, 55),
       { offset: new kakao.maps.Point(12, 24) },
     );
 
-    const markers = places
-      .filter((place) => place.latitude != null && place.longitude != null)
-      .map((place) => {
-        const marker = new kakao.maps.Marker({
-          position: new kakao.maps.LatLng(place.latitude, place.longitude),
-          image: markerImage,
-        });
+    const markers = places.flatMap((place) => {
+      if (place.latitude == null || place.longitude == null) return [];
 
-        kakao.maps.event.addListener(marker, 'click', () => {
-          openCard(place);
-        });
-
-        return marker;
+      const marker = new kakao.maps.Marker({
+        position: new kakao.maps.LatLng(place.latitude, place.longitude),
+        image: markerImage,
       });
+      const openCard = () => setSelectedPlace(place);
+      kakao.maps.event.addListener(marker, 'click', openCard);
+      return [{ marker, openCard }];
+    });
+    clusterer.addMarkers(markers.map(({ marker }) => marker));
 
-    markersRef.current = markers;
-    clusterer.addMarkers(markers);
-  }, [places, pinImage, mapReady]);
+    return () => {
+      markers.forEach(({ marker, openCard }) =>
+        kakao.maps.event.removeListener(marker, 'click', openCard),
+      );
+      clusterer.clear();
+    };
+  }, [places, mapReady]);
 
-  const isSheetUp = Boolean(selectedPlace && isSheetOpen);
+  const goToList = () => navigate(listPath);
+  const retryMap = () => {
+    setMapError(false);
+    setLoadAttempt((attempt) => attempt + 1);
+  };
+
+  if (!appKey || mapError) {
+    return (
+      <div className="flex min-h-[50vh] flex-col items-center justify-center">
+        <RequestError onRetry={appKey ? retryMap : undefined}>
+          {appKey
+            ? '지도를 불러오지 못했어요.'
+            : '현재 지도를 사용할 수 없어요.'}
+        </RequestError>
+        <MapNavigateButton onClick={goToList} />
+      </div>
+    );
+  }
 
   return (
-    <>
-      <div ref={mapRef} style={{ width: '100%', height: '100vh' }} />
-      {isMapLoading && (
-        <div className="absolute inset-0 z-40 flex items-center justify-center bg-white/60">
-          <Spinner />
+    <div className="relative h-[calc(100dvh-5rem)] min-h-70">
+      <div ref={mapRef} className="h-full w-full" />
+      {!mapReady && (
+        <div
+          role="status"
+          className="absolute inset-0 z-40 flex items-center justify-center bg-white/60"
+        >
+          지도를 불러오는 중...
         </div>
       )}
-      <MapCategorySelector
-        selectedCategory={selectedCategory}
-        onSelect={setSelectedCategory}
-      />
-      {selectedPlace && (
-        <PartnershipPlaceCard isSheetOpen={isSheetOpen} place={selectedPlace} />
+      {mapReady && (
+        <MapCategorySelector
+          selectedCategory={selectedCategory}
+          onSelect={(category) => {
+            setSelectedPlace(null);
+            setSelectedCategory(category);
+          }}
+        />
       )}
-      {/* 시트가 열리면 제휴 장소 카드 위에 얹히므로 그때만 값을 따로 준다 */}
+      {mapReady && placesError && (
+        <div className="absolute inset-x-0 top-20 z-40 mx-auto w-fit rounded-xl bg-white shadow">
+          <RequestError onRetry={() => refetch()}>
+            제휴 장소를 불러오지 못했어요.
+          </RequestError>
+        </div>
+      )}
+      {selectedPlace && (
+        <PartnershipPlaceCard isSheetOpen place={selectedPlace} />
+      )}
       <div
-        className={`fixed left-1/2 z-50 -translate-x-1/2 ${isSheetUp ? '' : 'bottom-fab'}`}
-        style={isSheetUp ? { bottom: 180 } : undefined}
+        className={`fixed left-1/2 z-50 -translate-x-1/2 ${selectedPlace ? '' : 'bottom-fab'}`}
+        style={selectedPlace ? { bottom: 180 } : undefined}
       >
-        <MapNavigateButton onClick={() => navigate('/explore?category=전체')} />
+        <MapNavigateButton onClick={goToList} />
       </div>
       <div
-        className={`fixed left-4 z-50 ${isSheetUp ? '' : 'bottom-fab'}`}
-        style={isSheetUp ? { bottom: 180 } : undefined}
+        className={`fixed left-4 z-50 ${selectedPlace ? '' : 'bottom-fab'}`}
+        style={selectedPlace ? { bottom: 180 } : undefined}
       >
         <button
           onClick={moveToMyLocation}
-          disabled={isLocating}
+          disabled={!mapReady || isLocating}
           className="cursor-pointer rounded-full bg-white p-3 text-sm font-semibold shadow-md active:scale-95 disabled:opacity-60"
         >
           <img src={ICONS.locaion} alt="내 위치" />
         </button>
       </div>
-    </>
+    </div>
   );
 }

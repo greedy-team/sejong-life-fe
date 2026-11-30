@@ -1,4 +1,4 @@
-import { api } from './api';
+import { fetchFilteredPlaces } from '../features/explore/apis/placeApi';
 
 type SearchParams = {
   keyword: string;
@@ -9,18 +9,9 @@ export const fetchSearchResult = async ({
   keyword,
   category = '전체',
 }: SearchParams) => {
-  const trimmed = keyword.trim();
-
   try {
-    const params: Record<string, string | boolean> = {
-      category,
-      partnershipOnly: false,
-    };
-
-    if (trimmed) params.keyword = trimmed;
-
-    const response = await api.get('/api/places', { params });
-    return response.data.data?.places ?? [];
+    const response = await fetchFilteredPlaces({ keyword, category, size: 20 });
+    return response.data.places;
   } catch (error) {
     console.error('검색 실패', error);
     return [];

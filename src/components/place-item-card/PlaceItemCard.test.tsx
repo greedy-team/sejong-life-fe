@@ -1,12 +1,16 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
 import PlaceItemCard from './PlaceItemCard';
+import { renderWithProviders } from '../../test/renderWithProviders';
 
 describe('장소 아이템 카드 컴포넌트', () => {
   it('아이템 카드 내에 장소 이미지, 장소명, 카테고리, 태그가 모두 렌더링되어야 한다.', () => {
     const mockPlaceInfo = {
       placeId: 1,
       placeName: '그리디 카페',
+      isPartnership: false,
+      viewCount: 0,
+      reviewCount: 0,
       mainImageUrl: '/asset/place-item-card/tempImg.svg',
       categories: [
         { categoryId: 1, categoryName: '식당' },
@@ -17,7 +21,7 @@ describe('장소 아이템 카드 컴포넌트', () => {
         { tagId: 7, tagName: '공부하기 좋은' },
       ],
     };
-    render(<PlaceItemCard placeInfo={mockPlaceInfo} />);
+    renderWithProviders(<PlaceItemCard placeInfo={mockPlaceInfo} />);
 
     const thumbnailImage = screen.getByRole('img', {
       name: '장소 대표 이미지',
@@ -33,7 +37,9 @@ describe('장소 아이템 카드 컴포넌트', () => {
     });
 
     mockPlaceInfo.tags.forEach((tag) => {
-      const tagElement = screen.getByText(tag.tagName);
+      const tagElement = screen.getByRole('button', {
+        name: `# ${tag.tagName}`,
+      });
       expect(tagElement).toBeInTheDocument();
     });
   });

@@ -1,89 +1,32 @@
-import { render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import '@testing-library/jest-dom';
-
+import { fireEvent, screen } from '@testing-library/react';
+import { describe, expect, test } from 'vitest';
+import { renderWithProviders } from '../../../test/renderWithProviders';
 import CategoryFilter from './CategoryFilter';
-import { CategoryProvider } from '../../../context/categoryContext';
-import { http, HttpResponse } from 'msw';
-import { setupServer } from 'msw/node';
-import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
 
-// 모킹 데이터 정의
-const mockCategories = [
-  { categoryId: 1, categoryName: '식당' },
-  { categoryId: 2, categoryName: '카페' },
-];
+describe('CategoryFilter', () => {
+  test('카테고리가 없으면 전체가 활성화된다', async () => {
+    renderWithProviders(<CategoryFilter />, ['/explore']);
 
-// MSW 서버 설정
-const server = setupServer(
-  http.get('/sejonglife/api/categories', () => {
-    return HttpResponse.json(
-      {
-        message: '전체 카테고리 목록 조회 성공',
-        data: mockCategories,
-      },
-      { status: 200 },
+    expect(await screen.findByRole('button', { name: '전체' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
     );
-  }),
-);
-
-// 테스트 시작 전에 서버를 활성화하고, 테스트 종료 후에 서버를 닫습니다
-beforeAll(() => server.listen());
-afterEach(() => server.resetHandlers());
-afterAll(() => server.close());
-
-describe('CategoryFilter Component', () => {
-  test('카테고리를 성공적으로 불러오고 렌더링해야 합니다.', async () => {
-    render(
-      <CategoryProvider>
-        <CategoryFilter />
-      </CategoryProvider>,
+    expect(screen.getByRole('button', { name: '식당' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
     );
-
-    // API 호출
-    await waitFor(() => {
-      // 모킹 데이터의 카테고리들이 화면에 표시되는지 확인
-      expect(screen.getByText('식당')).toBeInTheDocument();
-      expect(screen.getByText('카페')).toBeInTheDocument();
-    });
   });
 
-  test('초기 렌더링 시 selectedCategory의 초기값으로 설정된 카테고리를 활성화해야 합니다.', async () => {
-    render(
-      <CategoryProvider>
-        <CategoryFilter />
-      </CategoryProvider>,
-    );
+  test('주소의 카테고리를 반영하고 다른 카테고리를 선택할 수 있다', async () => {
+    renderWithProviders(<CategoryFilter />, ['/explore?category=식당']);
 
-    const restaurantCategory = await screen.findByText('식당');
-    const cafeCategory = screen.getByText('카페');
+    const restaurant = await screen.findByRole('button', { name: '식당' });
+    const cafe = screen.getByRole('button', { name: '카페' });
+    expect(restaurant).toHaveAttribute('aria-pressed', 'true');
 
-    // 식당이 초기에 선택된 상태인지 확인
-    expect(restaurantCategory).toHaveClass('bg-[#F7F5F5]');
-    expect(cafeCategory).not.toHaveClass('bg-[#F7F5F5]');
-  });
+    fireEvent.click(cafe);
 
-  test('카테고리를 클릭하면 선택 상태가 변경되어야 합니다.', async () => {
-    render(
-      <CategoryProvider>
-        <CategoryFilter />
-      </CategoryProvider>,
-    );
-
-    const user = userEvent.setup();
-
-    // 초기 상태에서 카페는 선택되지 않았음을 확인
-    const cafeCategory = await screen.findByText('카페');
-    expect(cafeCategory).not.toHaveClass('bg-[#F7F5F5]');
-
-    // 카페를 클릭
-    await user.click(cafeCategory);
-
-    // 클릭 후 카페가 선택되었음을 확인
-    expect(cafeCategory).toHaveClass('bg-[#F7F5F5]');
-
-    // 이전에 선택되었던 식당이 선택 해제되었음을 확인
-    const restaurantCategory = screen.getByText('식당');
-    expect(restaurantCategory).not.toHaveClass('bg-[#F7F5F5]');
+    expect(cafe).toHaveAttribute('aria-pressed', 'true');
+    expect(restaurant).toHaveAttribute('aria-pressed', 'false');
   });
 });

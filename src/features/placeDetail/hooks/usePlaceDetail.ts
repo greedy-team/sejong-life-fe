@@ -1,33 +1,14 @@
-import { useEffect, useState } from 'react';
-import axios from 'axios';
-import { toast } from 'react-toastify';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { queryKeys } from '../../../lib/query/queryKeys';
 import { getPlaceDetails } from '../apis/placeDetailApi';
-import type { DetailPlaceProps } from '../../../types/type';
 
-export const usePlaceDetail = (id?: string) => {
-  const [place, setPlace] = useState<DetailPlaceProps | null>(null);
-  const navigate = useNavigate();
-  const location = useLocation();
-
-  useEffect(() => {
-    if (!id) return;
-    const fetchPlaceDetail = async () => {
-      try {
-        const placeData = await getPlaceDetails(id);
-        setPlace(placeData);
-      } catch (err) {
-        if (axios.isAxiosError(err) && err.response) {
-          toast.error(err.response.data.message);
-          const from = (location.state as { from?: string })?.from;
-          navigate(from || '/');
-        } else {
-          console.error(err);
-        }
-      }
-    };
-    fetchPlaceDetail();
-  }, [id, navigate]);
-
-  return { place };
-};
+export const usePlaceDetail = (id = '') =>
+  useQuery({
+    queryKey: queryKeys.places.detail(id),
+    queryFn: ({ signal }) => getPlaceDetails(id, signal),
+    enabled: Boolean(id),
+    retry: false,
+    staleTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });

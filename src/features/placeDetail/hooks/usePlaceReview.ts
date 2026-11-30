@@ -1,54 +1,56 @@
-import { useEffect, useState } from 'react';
-import type { Review } from '../../../types/type';
-import { deleteReview, getPlaceReview } from '../apis/reviewApi';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import { toast } from 'react-toastify';
 import { useAuth } from '../../../hooks/useAuth';
+import { queryKeys } from '../../../lib/query/queryKeys';
+import type { Review } from '../../../types/type';
+import { deleteReview, getPlaceReview } from '../apis/reviewApi';
 
-export const usePlaceReview = (id: string, refetchStats?: () => void) => {
-  const { isLoggedIn } = useAuth();
-  const [reviews, setReviews] = useState<Review[]>([]);
-  const token = localStorage.getItem('accessToken') ?? '';
+export const usePlaceReview = (id: string) => {
+  const { session } = useAuth();
+  const queryClient = useQueryClient();
+  const publicKey = queryKeys.reviews.list(id);
+  const queryKey = session
+    ? queryKeys.session.placeReviews(session.cacheId, id)
+    : publicKey;
+  const query = useQuery({
+    queryKey,
+    queryFn: ({ signal }) => getPlaceReview(id, Boolean(session), signal),
+    retry: false,
+  });
 
-  useEffect(() => {
-    const fetchPlaceReview = async () => {
-      try {
-        const reviewData = await getPlaceReview(id!, token);
-        setReviews(reviewData);
-      } catch (err) {
-        if (axios.isAxiosError(err) && err.response) {
-          toast.error(err.response.data.message);
-        } else {
-          console.error(err);
-        }
+  const deletion = useMutation({
+    mutationFn: (reviewId: number) => deleteReview(id, reviewId),
+    onSuccess: (_, reviewId) => {
+      queryClient.setQueryData<Review[]>(queryKey, (reviews) =>
+        reviews?.filter((review) => review.reviewId !== reviewId),
+      );
+      void queryClient.invalidateQueries({ queryKey: publicKey });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.reviews.summary(id),
+      });
+      if (session) {
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.session.reviews(session.cacheId),
+        });
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.session.profile(session.cacheId),
+        });
       }
-    };
-    fetchPlaceReview();
-  }, [isLoggedIn, id]);
+      toast.success('리뷰가 삭제되었습니다.');
+    },
+    onError: (error) => {
+      const message = axios.isAxiosError<{ message?: string }>(error)
+        ? error.response?.data?.message
+        : undefined;
+      toast.error(message ?? '리뷰 삭제에 실패했습니다.');
+    },
+  });
 
-  const handleDeleteReview = async (reviewId: number) => {
-    const ok = confirm('정말 삭제하시겠습니까?');
-    if (!ok) return false;
-
-    try {
-      const response = await deleteReview(id, reviewId);
-
-      if (response.status === 200) {
-        toast.success('리뷰가 삭제되었습니다.');
-        setReviews((prev) => prev.filter((r) => r.reviewId !== reviewId));
-
-        refetchStats?.();
-      } else {
-        toast.error('리뷰 삭제에 실패했습니다.');
-      }
-    } catch (err) {
-      if (axios.isAxiosError(err) && err.response) {
-        toast.error(err.response.data.message);
-      } else {
-        console.error(err);
-      }
-    }
+  const handleDeleteReview = (reviewId: number) => {
+    if (deletion.isPending || !window.confirm('정말 삭제하시겠습니까?')) return;
+    deletion.mutate(reviewId);
   };
 
-  return { reviews, handleDeleteReview };
+  return { query, handleDeleteReview };
 };

@@ -1,9 +1,8 @@
 import Banner from '../components/place-item-container/Banner';
 import ItemContainer from '../components/place-item-container/ItemContainer';
 import PageRouterButton from '../components/share/PageRouterButton';
-import Spinner from '../components/share/Spinner';
+import RequestError from '../components/share/RequestError';
 import Footer from '../layout/components/Footer';
-import { useCategoryLists } from '../features/explore/hooks/queries';
 import { useHotPlaces } from '../features/main/hooks';
 import SearchBar from '../components/share/SearchBar';
 import { useNavigate } from 'react-router-dom';
@@ -43,18 +42,8 @@ const menus = [
 ];
 
 const MainPage = () => {
-  const { data: categories = [], isLoading: isCategoriesLoading } =
-    useCategoryLists();
-  const { data: hotPlacesData, isLoading: isHotPlacesLoading } = useHotPlaces();
-  const hotPlaces = hotPlacesData?.data || [];
+  const { data: hotPlacesData, isLoading, isError, refetch } = useHotPlaces();
   const navigate = useNavigate();
-
-  const categoryNameByLabel = (name: string) =>
-    categories.find((c) => c.categoryName === name)?.categoryName ?? name;
-
-  if (isCategoriesLoading || isHotPlacesLoading) {
-    return <Spinner />;
-  }
 
   return (
     <>
@@ -69,7 +58,7 @@ const MainPage = () => {
           {menus.map((m) => (
             <PageRouterButton
               key={m.label}
-              to={`/explore?category=${encodeURIComponent(categoryNameByLabel(m.category))}`}
+              to={`/explore?category=${encodeURIComponent(m.category)}`}
               icon={m.icon}
             >
               <span>{m.label}</span>
@@ -85,11 +74,23 @@ const MainPage = () => {
         </div>
 
         <div className="mt-10 mb-8 border-b border-gray-100" />
-        <ItemContainer
-          iconSrc="/asset/itemContainer/hotPlaceIcon.svg"
-          title="Hot Places"
-          items={hotPlaces}
-        />
+        {isLoading && (
+          <p role="status" className="text-center">
+            인기 장소를 불러오는 중...
+          </p>
+        )}
+        {isError && (
+          <RequestError onRetry={() => refetch()}>
+            인기 장소를 불러오지 못했어요.
+          </RequestError>
+        )}
+        {hotPlacesData && (
+          <ItemContainer
+            iconSrc="/asset/itemContainer/hotPlaceIcon.svg"
+            title="Hot Places"
+            items={hotPlacesData.data}
+          />
+        )}
       </div>
       <div className="bottom-fab fixed left-1/2 z-50 -translate-x-1/2">
         <MapNavigateButton onClick={() => navigate('/map')} />

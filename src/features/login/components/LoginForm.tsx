@@ -9,7 +9,7 @@ interface LoginFormProps {
 }
 
 const LoginForm = ({ setIsNewUser, onClose }: LoginFormProps) => {
-  const { setIsLoggedIn } = useAuth();
+  const { startSession } = useAuth();
   const [loginForm, setLoginForm] = useState({
     sejongPortalId: '',
     sejongPortalPw: '',
@@ -39,10 +39,9 @@ const LoginForm = ({ setIsNewUser, onClose }: LoginFormProps) => {
         toast.info('회원가입 화면으로 이동합니다.');
         return;
       }
-      localStorage.setItem('accessToken', data.data.accessToken);
+      startSession(data.data.accessToken);
 
       toast.success('로그인 성공');
-      setIsLoggedIn(true);
       onClose();
     } catch (error) {
       console.error('로그인 실패: ', error);

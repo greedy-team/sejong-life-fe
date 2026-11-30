@@ -1,4 +1,10 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+} from 'react-router-dom';
 import { Suspense, lazy } from 'react';
 import Layout from './layout/Layout';
 import ProtectedRoute from './components/share/ProtectedRoute';
@@ -15,6 +21,7 @@ import MyPlacesPage from './pages/MyPlacesPage';
 import PrivacyPolicy from './pages/PrivacyPolicyPage';
 import KakaoMapPage from './pages/KakaoMapPage';
 import ScrollToTop from './components/share/ScrollToTop';
+import NotFoundPage from './pages/NotFoundPage';
 
 // lazy import
 const MainPage = lazy(() => import('./pages/MainPage'));
@@ -24,6 +31,11 @@ const PrepareServicePage = lazy(() => import('./pages/PrepareServicePage'));
 const ExplorePage = lazy(() => import('./pages/ExplorePage'));
 const AllReviewPage = lazy(() => import('./pages/AllReviewsPage'));
 const RoulettePage = lazy(() => import('./pages/RoulettePage'));
+
+function LegacySearchRedirect() {
+  const { search } = useLocation();
+  return <Navigate replace to={{ pathname: '/explore', search }} />;
+}
 
 function App() {
   return (
@@ -36,6 +48,7 @@ function App() {
               <Route index element={<MainPage />} />
               <Route path="preparingService" element={<PrepareServicePage />} />
               <Route path="explore" element={<ExplorePage />} />
+              <Route path="search" element={<LegacySearchRedirect />} />
               <Route path="roulette" element={<RoulettePage />} />
               <Route path="detail/:id" element={<PlaceDetailPage />} />
               <Route
@@ -47,6 +60,7 @@ function App() {
                 }
               />
               <Route path="/map" element={<KakaoMapPage />} />
+              <Route path="*" element={<NotFoundPage />} />
             </Route>
 
             <Route path="detail/:id/reviews" element={<AllReviewPage />} />
