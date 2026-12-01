@@ -382,3 +382,124 @@ for (const collection of collections) {
     await expect(page.getByRole('alert')).toHaveCount(0);
   });
 }
+
+test.describe('장소 저장', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      const payload = btoa(
+        JSON.stringify({
+          sub: '20260001',
+          exp: Math.floor(Date.now() / 1000) + 600,
+        }),
+      ).replace(/=+$/, '');
+      localStorage.setItem('accessToken', `test.${payload}.signature`);
+    });
+  });
+
+  test('같은 장소의 중복 저장을 막고 화면을 이동해도 갱신이 끝날 때까지 잠근다', async ({
+    page,
+  }) => {
+    const otherPlace = { ...place, placeId: 43, placeName: '세종카페' };
+    await page.route(
+      (url) => url.pathname === '/api/places',
+      (route) =>
+        route.fulfill({
+          json: {
+            data: {
+              places: [place, otherPlace],
+              page: {
+                page: 0,
+                size: 9,
+                totalElements: 2,
+                totalPages: 1,
+                hasNext: false,
+              },
+            },
+          },
+        }),
+    );
+
+    const write = Promise.withResolvers<void>();
+    const refresh = Promise.withResolvers<void>();
+    let saved = false;
+    let submissions = 0;
+    await page.route('**/api/places/favorites/me', async (route) => {
+      if (saved) await refresh.promise;
+      return route.fulfill({ json: { data: saved ? [place] : [] } });
+    });
+    await page.route('**/api/places/42/favorite', async (route) => {
+      expect(route.request().method()).toBe('POST');
+      submissions++;
+      await write.promise;
+      saved = true;
+      return route.fulfill({ json: { data: null } });
+    });
+
+    try {
+      await page.goto('/explore');
+      const buttons = page.getByRole('button', {
+        name: '장소 저장',
+        exact: true,
+      });
+      await expect(buttons).toHaveCount(2);
+      await buttons.first().dblclick();
+      await expect(buttons.first()).toBeDisabled();
+      await expect(buttons.last()).toBeEnabled();
+      await expect.poll(() => submissions).toBe(1);
+
+      await page
+        .getByRole('link', { name: place.placeName, exact: true })
+        .click();
+      await expect(page).toHaveURL('/detail/42');
+      await expect(buttons).toHaveCount(1);
+      await expect(buttons).toBeDisabled();
+      const listRequest = page.waitForRequest((request) =>
+        request.url().endsWith('/api/places/favorites/me'),
+      );
+      write.resolve();
+      await listRequest;
+      await expect(buttons).toBeDisabled();
+      refresh.resolve();
+      await expect(buttons).toBeEnabled();
+      await expect(buttons).toHaveAttribute('aria-pressed', 'true');
+      expect(submissions).toBe(1);
+
+      await page.goto('/mypage/myPlaces');
+      await expect(buttons).toHaveAttribute('aria-pressed', 'true');
+    } finally {
+      write.resolve();
+      refresh.resolve();
+    }
+  });
+
+  test('저장 취소에 실패하면 기존 상태를 유지하고 다시 시도할 수 있다', async ({
+    page,
+  }) => {
+    let saved = true;
+    let submissions = 0;
+    await page.route('**/api/places/favorites/me', (route) =>
+      route.fulfill({ json: { data: saved ? [place] : [] } }),
+    );
+    await page.route('**/api/places/42/favorite', (route) => {
+      expect(route.request().method()).toBe('DELETE');
+      submissions++;
+      if (submissions === 1) return route.fulfill({ status: 503, json: {} });
+      saved = false;
+      return route.fulfill({ status: 204 });
+    });
+    await page.goto('/mypage/myPlaces');
+    const button = page.getByRole('button', { name: '장소 저장', exact: true });
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await button.click();
+    await expect(
+      page.getByText('장소 저장 상태를 변경하지 못했어요.'),
+    ).toBeVisible();
+    await expect(button).toBeEnabled();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await button.click();
+    await expect(
+      page.getByText('아직 저장한 장소가 없어요.', { exact: true }),
+    ).toBeVisible();
+    expect(submissions).toBe(2);
+  });
+});

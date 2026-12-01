@@ -6,7 +6,6 @@ import PlaceItemCard from '../../../components/place-item-card/PlaceItemCard';
 import PlacePagination from '../../../components/share/PlacePagination';
 import RequestError from '../../../components/share/RequestError';
 import TagButton from '../../../components/share/TagButton';
-import { useFavorites } from '../../myPage/hooks/useFavorites';
 import { useFilteredPlaces } from '../hooks/queries';
 import { usePlaceFilters } from '../hooks/usePlaceFilters';
 import { useUserLocation } from '../hooks/useUserLocation';
@@ -51,7 +50,6 @@ const ExploreItem = () => {
     }
     setSort(sortType);
   };
-  const { isFavorite, handleToggleFavorite } = useFavorites();
   const places = data?.places ?? [];
 
   return (
@@ -110,13 +108,7 @@ const ExploreItem = () => {
         <>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {places.map((place) => (
-              <PlaceItemCard
-                key={place.placeId}
-                placeInfo={place}
-                fluid
-                isFavorite={isFavorite(place.placeId)}
-                onToggleFavorite={handleToggleFavorite}
-              />
+              <PlaceItemCard key={place.placeId} placeInfo={place} fluid />
             ))}
           </div>
           <PlacePagination
