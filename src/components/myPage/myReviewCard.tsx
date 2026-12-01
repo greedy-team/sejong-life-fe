@@ -2,6 +2,7 @@ import type { MyReview } from '../../features/myPage/model/types';
 import { useState } from 'react';
 import TagButton from '../share/TagButton';
 import LightboxViewer from '../../features/placeDetail/LightboxViewer';
+import PhotoThumbnail from '../../features/placeDetail/PhotoThumbnail';
 import { formatDateDot } from '../../utils/format';
 import Rating from '../share/Rating';
 import useIsContentLong from '../../hooks/useIsContentLong';
@@ -46,16 +47,15 @@ const MyReviewCard = ({ myReview, onDelete }: MyReviewCardProps) => {
         {haveImages && (
           <div className="flex gap-1 overflow-x-auto">
             {myReview.images.map((image, i) => (
-              <img
-                role="button"
+              <PhotoThumbnail
                 key={image.imageId}
                 src={image.url}
-                alt={`리뷰 사진 ${i + 1}`}
+                label={`리뷰 사진 ${i + 1}`}
                 onClick={() => {
                   setIndex(i);
                   setIsLightboxOpen(true);
                 }}
-                className="h-24 w-24 flex-shrink-0 cursor-pointer object-cover"
+                className="h-24 w-24 shrink-0"
               />
             ))}
           </div>
