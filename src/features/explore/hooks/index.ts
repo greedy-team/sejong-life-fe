@@ -1,4 +1,3 @@
-export { useCategory } from './useCategory';
 export {
   useCategoryLists,
   useCategoryTagLists,
