@@ -28,6 +28,7 @@ const PlaceItemCard = ({
   const location = useLocation();
   const placeNameRef = useRef<HTMLHeadingElement | null>(null);
   const [tagMaxCount, setTagMaxCount] = useState(3);
+  const reserveActionSpace = fluid && (showFavoriteButton || showDeleteButton);
 
   useEffect(() => {
     if (placeNameRef.current) {
@@ -66,36 +67,36 @@ const PlaceItemCard = ({
 
   return (
     <div
-      className={`relative h-[190px] min-w-0 overflow-hidden rounded-xl border-2 border-transparent shadow-sm transition-colors hover:bg-[#fafafa] ${fluid ? 'w-full' : 'w-[80vw] sm:w-[330px]'} ${className}`}
+      className={`relative flex min-w-0 overflow-hidden rounded-xl border-2 border-transparent shadow-sm transition-colors hover:bg-[#fafafa] ${fluid ? 'min-h-[190px] w-full' : 'h-[190px] w-[80vw] sm:w-[330px]'} ${className}`}
     >
-      <div className="relative flex h-full w-full">
-        {placeInfo.mainImageUrl ? (
-          <img
-            src={placeInfo.mainImageUrl}
-            alt="장소 대표 이미지"
-            className="h-full w-[50%] object-cover"
-          />
-        ) : (
-          <div className="flex w-[50%] bg-[#F0F0F0]">
-            <div className="align-center flex w-full justify-center gap-2">
+      <div className="relative flex w-full">
+        <div className="relative w-1/2 shrink-0">
+          {placeInfo.mainImageUrl ? (
+            <img
+              src={placeInfo.mainImageUrl}
+              alt="장소 대표 이미지"
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          ) : (
+            <div className="absolute inset-0 flex items-center justify-center gap-2 bg-[#F0F0F0]">
               <img
                 src="/asset/place-detail-page/camera.svg"
                 alt="camera"
-                className="w-5"
+                className="w-5 shrink-0"
               />
-              <span className="flex items-center text-xs text-[#354052]">
-                사진이 없습니다
-              </span>
+              <span className="text-xs text-[#354052]">사진이 없습니다</span>
             </div>
-          </div>
-        )}
+          )}
+        </div>
         {placeInfo.isPartnership && (
           <div className="absolute top-2 left-2 z-20 rounded-full bg-[#77db30] px-3 py-1 text-xs font-medium text-white shadow">
             제휴
           </div>
         )}
-        <div className="flex w-[50%] min-w-0 flex-col">
-          <div className="flex flex-col gap-2 p-2.5">
+        <div className="flex w-1/2 min-w-0 flex-col">
+          <div
+            className={`flex flex-col gap-2 p-2.5 ${reserveActionSpace ? 'pb-12' : ''}`}
+          >
             <div>
               <h3
                 ref={placeNameRef}
