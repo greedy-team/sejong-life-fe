@@ -48,7 +48,9 @@ describe('ReviewCard', () => {
   test('리뷰 사진을 모두 렌더링한다', () => {
     renderReview(mockReview);
 
-    expect(screen.getAllByRole('img', { name: /리뷰 사진/ })).toHaveLength(2);
+    expect(
+      screen.getAllByRole('button', { name: /리뷰 사진.*확대/ }),
+    ).toHaveLength(2);
   });
 
   test('리뷰 사진이 없으면 사진을 표시하지 않는다', () => {

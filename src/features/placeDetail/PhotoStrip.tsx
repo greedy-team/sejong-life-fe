@@ -1,16 +1,20 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import LightboxViewer from './LightboxViewer';
 import PhotoGrid from './PhotoGrid';
+import PhotoThumbnail from './PhotoThumbnail';
 
 interface PhotoStripProps {
   images: string[];
 }
 
+type PhotoView = 'strip' | 'grid' | 'photo' | 'photo-from-grid';
+
 const PhotoStrip = ({ images }: PhotoStripProps) => {
-  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
+  const [view, setView] = useState<PhotoView>('strip');
   const [index, setIndex] = useState(0);
-  const [isGridOpen, setIsGridOpen] = useState(false);
+  const [gridPhotoIndex, setGridPhotoIndex] = useState<number | null>(null);
   const [isMobile, setIsMobile] = useState(false);
+  const firstPhoto = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const handleResize = () => {
@@ -23,23 +27,15 @@ const PhotoStrip = ({ images }: PhotoStripProps) => {
   }, []);
 
   const maxCount = isMobile ? 2 : 3;
-  const haveImages = images && images.length > maxCount;
+  const hasMoreImages = images.length > maxCount;
 
-  const handleMoreImageButtonClick = () => {
-    if (haveImages) {
-      setIsGridOpen(true);
-    } else {
-      alert('사진이 없습니다.');
-    }
-  };
-
-  const handledError = (e: React.SyntheticEvent<HTMLImageElement, Event>) => {
-    e.currentTarget.alt = '사진을 불러오는 데 실패했습니다.';
+  const handleImageError = (event: React.SyntheticEvent<HTMLImageElement>) => {
+    event.currentTarget.alt = '사진을 불러오는 데 실패했습니다.';
   };
 
   return (
     <>
-      <div className="relative mx-auto mt-2 flex h-[15rem] min-h-[120px] w-[90%] cursor-pointer overflow-hidden rounded-2xl bg-[#d9d9d9]">
+      <div className="relative mx-auto mt-2 flex h-[15rem] min-h-[120px] w-[90%] overflow-hidden rounded-2xl bg-[#d9d9d9]">
         {Array.from({ length: maxCount }).map((_, i) =>
           images[i] ? (
             <div
@@ -47,16 +43,17 @@ const PhotoStrip = ({ images }: PhotoStripProps) => {
               className="h-full overflow-hidden"
               style={{ flex: `0 0 calc(${100 / maxCount}%)` }}
             >
-              <img
-                className="h-full w-full object-cover transition-transform duration-300 ease-in-out hover:scale-105"
-                key={i}
+              <PhotoThumbnail
+                ref={i === 0 ? firstPhoto : undefined}
                 src={images[i]}
-                alt={`place-${i}`}
+                label={`장소 사진 ${i + 1}`}
+                className="h-full w-full"
+                imageClassName="transition-transform duration-300 ease-in-out hover:scale-105"
                 onClick={() => {
                   setIndex(i);
-                  setIsLightboxOpen(true);
+                  setView('photo');
                 }}
-                onError={handledError}
+                onError={handleImageError}
               />
             </div>
           ) : (
@@ -81,49 +78,42 @@ const PhotoStrip = ({ images }: PhotoStripProps) => {
             </div>
           ),
         )}
-        {haveImages && (
+        {hasMoreImages && (
           <button
-            className="absolute top-4 right-4 flex h-12 w-12 cursor-pointer items-center justify-center rounded-full border border-white/50 bg-white/90 text-3xl font-bold shadow-sm"
-            onClick={() => handleMoreImageButtonClick()}
+            type="button"
+            aria-label="전체 사진 보기"
+            className="absolute top-4 right-4 z-20 flex h-12 w-12 cursor-pointer items-center justify-center rounded-full border border-white/50 bg-white/90 text-3xl font-bold shadow-sm focus-visible:outline-2 focus-visible:outline-green-700"
+            onClick={(event) => {
+              event.currentTarget.focus();
+              setGridPhotoIndex(null);
+              setView('grid');
+            }}
           >
-            <img src="/asset/place-detail-page/plus.svg" alt="더보기" />
+            <img src="/asset/place-detail-page/plus.svg" alt="" />
           </button>
         )}
       </div>
 
-      {isGridOpen && haveImages && (
-        <div
-          className="fixed top-0 left-0 z-[999] flex h-screen w-screen items-center justify-center bg-black/80"
-          onClick={() => setIsGridOpen(false)}
-        >
-          <div
-            className="relative max-h-[70%] max-w-[70%]"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex w-full items-center justify-end">
-              <button
-                className="cursor-pointer text-2xl font-bold text-white"
-                onClick={() => setIsGridOpen(false)}
-              >
-                <img src="/asset/place-detail-page/x.svg" alt="닫기" />
-              </button>
-            </div>
-            <PhotoGrid
-              images={images}
-              onImageClick={(i) => {
-                setIndex(i);
-                setIsLightboxOpen(true);
-              }}
-            />
-          </div>
-        </div>
-      )}
+      <PhotoGrid
+        images={images}
+        isOpen={view === 'grid'}
+        initialIndex={gridPhotoIndex}
+        onClose={() => {
+          setView('strip');
+          if (!hasMoreImages) firstPhoto.current?.focus();
+        }}
+        onImageClick={(i) => {
+          setGridPhotoIndex(i);
+          setIndex(i);
+          setView('photo-from-grid');
+        }}
+      />
 
       <LightboxViewer
-        isLightboxOpen={isLightboxOpen}
+        isLightboxOpen={view === 'photo' || view === 'photo-from-grid'}
         index={index}
         images={images}
-        onClose={() => setIsLightboxOpen(false)}
+        onClose={() => setView(view === 'photo-from-grid' ? 'grid' : 'strip')}
         setIndex={setIndex}
       />
     </>

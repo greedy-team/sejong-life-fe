@@ -5,6 +5,7 @@ import { formatDateDot } from '../../../utils/format';
 import { useState } from 'react';
 import type { MouseEvent } from 'react';
 import LightboxViewer from '../LightboxViewer';
+import PhotoThumbnail from '../PhotoThumbnail';
 import LoginModal from '../../login/components/LoginModal';
 import { useReviewLike } from '../hooks';
 import { useAuth } from '../../../hooks/useAuth';
@@ -62,15 +63,15 @@ const ReviewCard = ({ review, placeId, onDelete }: ReviewCardProps) => {
         {haveImages && (
           <div className="flex gap-1 overflow-x-auto">
             {review.images.map((image, i) => (
-              <img
+              <PhotoThumbnail
                 key={image.imageId}
                 src={image.url}
-                alt={`리뷰 사진 ${i + 1}`}
+                label={`리뷰 사진 ${i + 1}`}
                 onClick={() => {
                   setIndex(i);
                   setIsLightboxOpen(true);
                 }}
-                className="h-24 w-24 flex-shrink-0 cursor-pointer object-cover"
+                className="h-24 w-24 shrink-0"
               />
             ))}
           </div>
