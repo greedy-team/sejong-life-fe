@@ -36,6 +36,10 @@ it('waits for photo processing before submitting the converted attachment', asyn
     const { unmount } = renderWithProviders(<CreateReview />);
 
     const submit = await screen.findByRole('button', { name: '등록하기' });
+    fireEvent.click(screen.getByRole('button', { name: '별점 4점' }));
+    fireEvent.change(screen.getByRole('textbox'), {
+      target: { value: '맛있게 먹었어요.' },
+    });
     const input = screen.getByLabelText(/사진을 추가해보세요/);
     const form = submit.closest('form')!;
     fireEvent.change(input, { target: { files: [heic, second] } });

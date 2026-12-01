@@ -16,6 +16,8 @@ const StarRating = ({ value, onChange }: StarRatingProps) => {
           <button
             key={starValue}
             type="button"
+            aria-label={`별점 ${starValue}점`}
+            aria-pressed={value === starValue}
             onClick={() => onChange(starValue)}
             onMouseEnter={() => setHover(starValue)}
             onMouseLeave={() => setHover(0)}
