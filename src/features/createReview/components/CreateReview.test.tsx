@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../../test/renderWithProviders';
 import { convertHeicToJpeg } from '../../../utils/convertHeicToJpeg';
@@ -20,21 +20,25 @@ it('waits for photo processing before submitting the converted attachment', asyn
   const conversion = Promise.withResolvers<File>();
   const heic = new File(['photo'], 'photo.heic', { type: 'image/heic' });
   const jpeg = new File(['photo'], 'photo.jpg', { type: 'image/jpeg' });
+  const second = new File(['second'], 'second.jpg', { type: 'image/jpeg' });
   vi.mocked(convertHeicToJpeg).mockReturnValueOnce(conversion.promise);
+  vi.mocked(convertHeicToJpeg).mockResolvedValueOnce(second);
+  const revokeObjectURL = vi.fn();
   vi.stubGlobal(
     'URL',
     class extends URL {
-      static createObjectURL = () => 'blob:photo';
+      static createObjectURL = (file: File) => `blob:${file.name}`;
+      static revokeObjectURL = revokeObjectURL;
     },
   );
 
   try {
-    renderWithProviders(<CreateReview />);
+    const { unmount } = renderWithProviders(<CreateReview />);
 
     const submit = await screen.findByRole('button', { name: '등록하기' });
     const input = screen.getByLabelText(/사진을 추가해보세요/);
     const form = submit.closest('form')!;
-    fireEvent.change(input, { target: { files: [heic] } });
+    fireEvent.change(input, { target: { files: [heic, second] } });
 
     expect(screen.getByRole('status')).toHaveTextContent('사진 처리 중…');
     expect(input).toBeDisabled();
@@ -47,12 +51,23 @@ it('waits for photo processing before submitting the converted attachment', asyn
     expect(submit).toBeEnabled();
     fireEvent.click(submit);
     expect(mutate).toHaveBeenCalledTimes(1);
-    expect(mutate.mock.calls[0][0].get('images')).toBe(jpeg);
+    expect(mutate.mock.calls[0][0].getAll('images')).toEqual([jpeg, second]);
 
-    fireEvent.click(screen.getByRole('button', { name: '✕' }));
-    expect(screen.queryByAltText('preview-0')).not.toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('button', { name: '✕' })[0]);
+    expect(revokeObjectURL.mock.calls).toEqual([['blob:photo.jpg']]);
+    expect(screen.getByAltText('preview-0')).toHaveAttribute(
+      'src',
+      'blob:second.jpg',
+    );
     expect(mutate).toHaveBeenCalledTimes(1);
+
+    unmount();
+    expect(revokeObjectURL.mock.calls).toEqual([
+      ['blob:photo.jpg'],
+      ['blob:second.jpg'],
+    ]);
   } finally {
+    cleanup();
     vi.unstubAllGlobals();
   }
 });

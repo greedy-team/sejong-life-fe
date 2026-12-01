@@ -1,22 +1,22 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import TagButton from '../../../components/share/TagButton';
 import Spinner from '../../../components/share/Spinner';
+import ImageUploadPreview from '../../../components/share/ImageUploadPreview';
 import { useCreateReview } from '../hooks/mutations';
 import { useTagLists } from '../hooks';
 import StarRating from './StarRating';
 import { toast } from 'react-toastify';
-import { convertHeicToJpeg } from '../../../utils/convertHeicToJpeg';
-import imageCompression from 'browser-image-compression';
+import { prepareUploadImage } from '../../../utils/prepareUploadImage';
 
 const CreateReview = () => {
   const { id } = useParams();
-  const [previews, setPreviews] = useState<string[]>([]);
+  const nextImageId = useRef(0);
   const [isImageProcessing, setIsImageProcessing] = useState(false);
   const [formData, setFormData] = useState({
     rating: 0,
     content: '',
-    images: [] as File[],
+    images: [] as { id: number; file: File }[],
     tagIds: [] as number[],
   });
 
@@ -48,63 +48,35 @@ const CreateReview = () => {
     const input = e.currentTarget;
     if (isFormBusy || !input.files?.length) return;
     const files = Array.from(input.files);
+    input.value = '';
 
     setIsImageProcessing(true);
     try {
-      const convertedFiles = await Promise.all(
-        files.map(async (file) => {
-          try {
-            return await convertHeicToJpeg(file);
-          } catch (err) {
-            console.error('HEIC 변환 실패:', err);
-            return file;
-          }
-        }),
+      const processedFiles = await Promise.all(
+        files.map((file) =>
+          prepareUploadImage(file, { continueOnError: true }),
+        ),
       );
-
-      const options = {
-        maxSizeMB: 1,
-        maxWidthOrHeight: 1600,
-        useWebWorker: true,
-      };
-
-      const compressedFiles = await Promise.all(
-        convertedFiles.map(async (file) => {
-          if (file.size < 1024 * 1024) return file;
-
-          try {
-            const compressed = await imageCompression(file, options);
-            return new File([compressed], file.name, { type: compressed.type });
-          } catch (err) {
-            console.error('압축 실패:', err);
-            return file;
-          }
-        }),
-      );
-
-      const newPreviews = compressedFiles.map((file) =>
-        URL.createObjectURL(file),
-      );
-
-      setPreviews((prev) => [...prev, ...newPreviews]);
+      const images = processedFiles.map((file) => ({
+        id: nextImageId.current++,
+        file,
+      }));
       setFormData((prev) => ({
         ...prev,
-        images: [...prev.images, ...compressedFiles],
+        images: [...prev.images, ...images],
       }));
     } catch (err) {
       console.error('이미지 처리 중 오류:', err);
       toast.error('이미지 처리 중 문제가 발생했습니다.');
     } finally {
-      input.value = '';
       setIsImageProcessing(false);
     }
   };
 
-  const handleRemoveImage = (index: number) => {
-    setPreviews((prev) => prev.filter((_, i) => i !== index));
+  const handleRemoveImage = (id: number) => {
     setFormData((prev) => ({
       ...prev,
-      images: prev.images.filter((_, i) => i !== index),
+      images: prev.images.filter((image) => image.id !== id),
     }));
   };
 
@@ -127,7 +99,7 @@ const CreateReview = () => {
       ),
     );
 
-    formData.images.forEach((file) => {
+    formData.images.forEach(({ file }) => {
       submitData.append('images', file);
     });
 
@@ -223,22 +195,18 @@ const CreateReview = () => {
                 <span role="status">
                   {isImageProcessing
                     ? '사진 처리 중…'
-                    : `사진 ${previews.length}`}
+                    : `사진 ${formData.images.length}`}
                 </span>
               </div>
             </label>
 
             <div className="flex flex-wrap gap-2">
-              {previews.map((preview, index) => (
-                <div key={index} className="relative">
-                  <img
-                    src={preview}
-                    alt={`preview-${index}`}
-                    className="h-24 w-24 rounded object-cover"
-                  />
+              {formData.images.map(({ id, file }, index) => (
+                <div key={id} className="relative">
+                  <ImageUploadPreview file={file} alt={`preview-${index}`} />
                   <button
                     type="button"
-                    onClick={() => handleRemoveImage(index)}
+                    onClick={() => handleRemoveImage(id)}
                     disabled={createReviewMutation.isPending}
                     className="absolute top-1 right-1 cursor-pointer rounded-full bg-black/50 px-1 text-xs text-white"
                   >
