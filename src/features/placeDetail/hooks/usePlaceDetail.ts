@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { queryKeys } from '../../../lib/query/queryKeys';
-import { getPlaceDetails } from '../apis/placeDetailApi';
+import { getPlaceDetails } from '../api/placeDetailApi';
 
 export const usePlaceDetail = (id = '') =>
   useQuery({

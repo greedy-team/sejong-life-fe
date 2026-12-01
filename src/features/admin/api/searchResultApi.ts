@@ -1,4 +1,4 @@
-import { fetchFilteredPlaces } from '../features/explore/apis/placeApi';
+import { fetchFilteredPlaces } from '../../explore/api/placeApi';
 
 type SearchParams = {
   keyword: string;

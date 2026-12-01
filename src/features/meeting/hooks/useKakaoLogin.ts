@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { kakaoLogin } from '../apis/meetingApi';
+import { kakaoLogin } from '../api/meetingApi';
 import { toast } from 'react-toastify';
 
 export const useKakaoLogin = (

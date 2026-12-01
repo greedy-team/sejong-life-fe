@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { getMyReview } from '../apis/myReviewApi';
+import { getMyReview } from '../api/myReviewApi';
 import { useAuth } from '../../../hooks/useAuth';
 import { queryKeys } from '../../../lib/query/queryKeys';
 

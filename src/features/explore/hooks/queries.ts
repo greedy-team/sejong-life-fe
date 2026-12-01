@@ -6,9 +6,9 @@ import type {
   TagProps,
 } from '../../../types/type';
 import { queryKeys } from '../../../lib/query/queryKeys';
-import { fetchCategories, fetchCategoryTags } from '../apis/filterApi';
-import { fetchFilteredPlaces } from '../apis/placeApi';
-import type { FetchFilteredPlacesParams } from '../apis/placeApi';
+import { fetchCategories, fetchCategoryTags } from '../api/filterApi';
+import { fetchFilteredPlaces } from '../api/placeApi';
+import type { FetchFilteredPlacesParams } from '../api/placeApi';
 import { PLACE_SORT_TYPES } from '../constants/sortOptions';
 
 export const useCategoryLists = () => {

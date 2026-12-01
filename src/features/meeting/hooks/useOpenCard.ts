@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { toast } from 'react-toastify';
-import { openMeetingCard } from '../apis/meetingApi';
+import { openMeetingCard } from '../api/meetingApi';
 import type { CardOpenResponse } from '../../../types/meetingType';
 
 export const useOpenCard = (onSuccess: (data: CardOpenResponse) => void) => {

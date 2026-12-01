@@ -5,8 +5,10 @@ import type {
   CategoryProps,
   PlaceLookUpItemResponseProps,
 } from '../../../types/type';
-import { fetchCategories } from '../../explore/apis/filterApi';
-import { fetchTagList } from '../../createReview/apis/tagApi';
+import {
+  fetchCategories,
+  fetchCategoryTags,
+} from '../../explore/api/filterApi';
 import TagButton from '../../../components/share/TagButton';
 import ImageUploadPreview from '../../../components/share/ImageUploadPreview';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -55,7 +57,7 @@ const PlaceRegisterForm = ({ setIsFormOpen }: PlaceRegisterFormProps) => {
     };
 
     const fetchTags = async () => {
-      const res = await fetchTagList();
+      const res = await fetchCategoryTags();
       setTags(res.data);
     };
 
