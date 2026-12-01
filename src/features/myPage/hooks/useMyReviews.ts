@@ -8,7 +8,12 @@ import { queryKeys } from '../../../lib/query/queryKeys';
 const useMyReview = () => {
   const queryClient = useQueryClient();
   const { session } = useAuth();
-  const { data: myReviews = [] } = useMyReviewsQuery();
+  const {
+    data: myReviews = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useMyReviewsQuery();
 
   const deleteMutation = useMutation({
     mutationFn: (reviewId: number) => deleteMyReview(reviewId),
@@ -50,6 +55,9 @@ const useMyReview = () => {
 
   return {
     myReviews,
+    isLoading,
+    isError,
+    refetch,
     handleDeleteMyReview,
     isDeleting: deleteMutation.isPending,
   };
