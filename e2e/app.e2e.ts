@@ -163,6 +163,76 @@ test('장소 사진을 키보드로 열고 닫으면 원래 위치로 포커스�
   await expect(openGrid).toBeFocused();
 });
 
+test('룰렛에서 중복 장소를 한 번만 선택하고 직접 입력한 후보는 유지한다', async ({
+  page,
+}) => {
+  const candidate = { placeId: place.placeId, placeName: place.placeName };
+  await page.route('**/api/roulette/places/*', (route) =>
+    route.fulfill({ json: { places: [candidate, candidate] } }),
+  );
+  await page.goto('/roulette');
+
+  const selectAll = page.getByRole('button', { name: '전체 선택하기' });
+  const placeButton = page.getByRole('button', { name: place.placeName });
+  const spin = page.getByRole('button', { name: 'SPIN', exact: true });
+  await expect(placeButton).toHaveCount(1);
+  await selectAll.click();
+  await expect(placeButton).toHaveAttribute('aria-pressed', 'true');
+  await expect(spin).toBeDisabled();
+
+  const input = page.getByPlaceholder('장소명을 입력하세요');
+  await input.fill('직접 고른 장소');
+  await input.press('Enter');
+  await expect(spin).toBeEnabled();
+
+  await page.getByRole('button', { name: '식당', exact: true }).click();
+  await expect(selectAll).toHaveAttribute('aria-pressed', 'true');
+  await selectAll.click();
+  await expect(placeButton).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByText('직접 고른 장소', { exact: true })).toBeVisible();
+  await expect(spin).toBeDisabled();
+});
+
+test('룰렛이 돌아가는 동안 후보 편집을 잠그고 결과를 확인하면 다시 편집할 수 있다', async ({
+  page,
+}) => {
+  await page.route('**/api/roulette/places/*', (route) =>
+    route.fulfill({
+      json: {
+        places: [{ placeId: place.placeId, placeName: place.placeName }],
+      },
+    }),
+  );
+  await page.goto('/roulette');
+
+  const placeButton = page.getByRole('button', { name: place.placeName });
+  await placeButton.click();
+  const input = page.getByPlaceholder('장소명을 입력하세요');
+  await input.fill('직접 고른 장소');
+  await input.press('Enter');
+
+  const spin = page.getByRole('button', { name: 'SPIN', exact: true });
+  const selectAll = page.getByRole('button', { name: '전체 선택하기' });
+  const removeManual = page.getByRole('button', {
+    name: '직접 고른 장소 후보 삭제',
+  });
+  await spin.click();
+  await expect(spin).toBeDisabled();
+  await expect(selectAll).toBeDisabled();
+  await expect(placeButton).toBeDisabled();
+  await expect(input).toBeDisabled();
+  await expect(removeManual).toBeDisabled();
+
+  await expect(
+    page.getByRole('heading', { name: /^(세종식당|직접 고른 장소)$/ }),
+  ).toBeVisible({ timeout: 10_000 });
+  await page.getByRole('button', { name: '닫기', exact: true }).click();
+  await expect(input).toBeEnabled();
+  await expect(placeButton).toHaveAttribute('aria-pressed', 'true');
+  await removeManual.click();
+  await expect(spin).toBeDisabled();
+});
+
 const collections = [
   {
     name: '저장한 장소',

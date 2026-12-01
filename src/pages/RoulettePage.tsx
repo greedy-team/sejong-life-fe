@@ -9,12 +9,24 @@ import type {
   AllPlacesResponse,
 } from './../components/roulette/model/types';
 
-const defaultColors: string[] = ['#F8FFF8'];
+function toRoulettePlaces(data: AllPlacesResponse): Place[] {
+  if (!Array.isArray(data?.places)) return [];
+
+  const places = new Map<string, Place>();
+  for (const { placeName, placeId } of data.places) {
+    if (!places.has(placeName)) {
+      places.set(placeName, { name: placeName, id: placeId });
+    }
+  }
+
+  return [...places.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
 
 const RoulettePage = () => {
   const [rouletteItems, setRouletteItems] = useState<Place[]>([]);
-  const [rouletteColors, setRouletteColors] = useState<string[]>([]);
-  const [manualItems, setManualItems] = useState<Place[]>([]);
+  const [isSpinning, setIsSpinning] = useState(false);
+  const selectedNames = new Set(rouletteItems.map((item) => item.name));
+  const manualItems = rouletteItems.filter((item) => item.id === undefined);
 
   const [restaurants, setRestaurants] = useState<Place[]>([]);
   const [cafes, setCafes] = useState<Place[]>([]);
@@ -28,36 +40,14 @@ const RoulettePage = () => {
       setError(null);
       try {
         const [restaurantRes, cafeRes, allPlacesRes] = await Promise.all([
-          api.get('/api/roulette/places/식당'),
-          api.get('/api/roulette/places/카페'),
-          api.get('/api/roulette/places/전체'),
+          api.get<AllPlacesResponse>('/api/roulette/places/식당'),
+          api.get<AllPlacesResponse>('/api/roulette/places/카페'),
+          api.get<AllPlacesResponse>('/api/roulette/places/전체'),
         ]);
 
-        const restaurantData: AllPlacesResponse = restaurantRes.data;
-        const cafeData: AllPlacesResponse = cafeRes.data;
-        const allPlacesData: AllPlacesResponse = allPlacesRes.data;
-
-        if (restaurantData && Array.isArray(restaurantData.places)) {
-          setRestaurants(
-            restaurantData.places
-              .map((place) => ({ name: place.placeName, id: place.placeId }))
-              .sort((placeA, placeB) => placeA.name.localeCompare(placeB.name)),
-          );
-        }
-        if (cafeData && Array.isArray(cafeData.places)) {
-          setCafes(
-            cafeData.places
-              .map((place) => ({ name: place.placeName, id: place.placeId }))
-              .sort((placeA, placeB) => placeA.name.localeCompare(placeB.name)),
-          );
-        }
-        if (allPlacesData && Array.isArray(allPlacesData.places)) {
-          setAllPlaces(
-            allPlacesData.places
-              .map((place) => ({ name: place.placeName, id: place.placeId }))
-              .sort((placeA, placeB) => placeA.name.localeCompare(placeB.name)),
-          );
-        }
+        setRestaurants(toRoulettePlaces(restaurantRes.data));
+        setCafes(toRoulettePlaces(cafeRes.data));
+        setAllPlaces(toRoulettePlaces(allPlacesRes.data));
       } catch (err) {
         setError('장소 목록을 불러올 수 없습니다. 잠시 후 다시 시도해주세요.');
         console.error(err);
@@ -68,55 +58,42 @@ const RoulettePage = () => {
     fetchPlaces();
   }, []);
 
-  const handleAddItem = (item: Place) => {
-    if (!rouletteItems.some((i) => i.name === item.name)) {
-      setRouletteItems((prevItems) => [...prevItems, item]);
-      setRouletteColors((prevColors) => [
-        ...prevColors,
-        defaultColors[rouletteItems.length % defaultColors.length],
-      ]);
-    }
-  };
-
   const handleAddManualItem = (name: string) => {
     const trimmedName = name.trim();
     if (trimmedName === '') return;
 
-    if (rouletteItems.some((i) => i.name === trimmedName)) {
+    if (selectedNames.has(trimmedName)) {
       toast.error('동일한 장소명은 입력할 수 없습니다.');
       return;
     }
 
-    const newItem: Place = { name: trimmedName };
-    setManualItems((prev) => [...prev, newItem]);
-    handleAddItem(newItem);
+    setRouletteItems((current) =>
+      current.some((item) => item.name === trimmedName)
+        ? current
+        : [...current, { name: trimmedName }],
+    );
   };
 
   const handleRemoveItem = (itemToRemove: Place) => {
-    const itemIndex = rouletteItems.findIndex(
-      (i) => i.name === itemToRemove.name,
+    setRouletteItems((current) =>
+      current.filter((item) => item.name !== itemToRemove.name),
     );
-    if (itemIndex > -1) {
-      setRouletteItems((prevItems) =>
-        prevItems.filter((i) => i.name !== itemToRemove.name),
-      );
-      setRouletteColors((prevColors) => {
-        const newColors = [...prevColors];
-        newColors.splice(itemIndex, 1);
-        return newColors;
-      });
-      setManualItems((prev) =>
-        prev.filter((i) => i.name !== itemToRemove.name),
-      );
-    }
   };
 
-  const handleToggleItem = (item: Place) => {
-    if (rouletteItems.some((i) => i.name === item.name)) {
-      handleRemoveItem(item);
-    } else {
-      handleAddItem(item);
-    }
+  const handleToggleItems = (items: Place[]) => {
+    setRouletteItems((current) => {
+      const selected = new Map(current.map((item) => [item.name, item]));
+
+      if (items.every((item) => selected.has(item.name))) {
+        for (const item of items) selected.delete(item.name);
+      } else {
+        for (const item of items) {
+          if (!selected.has(item.name)) selected.set(item.name, item);
+        }
+      }
+
+      return [...selected.values()];
+    });
   };
 
   return (
@@ -132,24 +109,32 @@ const RoulettePage = () => {
 
       <div className="mx-auto flex w-full max-w-7xl flex-col items-center gap-8 lg:flex-row lg:items-start lg:justify-center">
         <div className="w-full lg:w-7/12">
-          <Roulette items={rouletteItems} colors={rouletteColors} />
+          <Roulette
+            items={rouletteItems}
+            isSpinning={isSpinning}
+            onSpinningChange={setIsSpinning}
+          />
         </div>
-        <div className="flex w-full flex-col gap-8 lg:w-5/12">
+        <fieldset
+          aria-label="룰렛 후보 편집"
+          className="flex w-full min-w-0 flex-col gap-8 lg:w-5/12"
+          disabled={isSpinning}
+        >
           <CategorySelector
             restaurants={restaurants}
             cafes={cafes}
             allPlaces={allPlaces}
             isLoading={isLoading}
             error={error}
-            onToggleItem={handleToggleItem}
-            currentItems={rouletteItems}
+            onToggleItems={handleToggleItems}
+            selectedNames={selectedNames}
           />
           <DirectInput
             onAddItem={handleAddManualItem}
             onRemoveItem={handleRemoveItem}
             manualItems={manualItems}
           />
-        </div>
+        </fieldset>
       </div>
     </div>
   );

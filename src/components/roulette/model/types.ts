@@ -2,7 +2,8 @@ export type Place = { name: string; id?: number };
 
 export interface RouletteProps {
   items: Place[];
-  colors: string[];
+  isSpinning: boolean;
+  onSpinningChange: (spinning: boolean) => void;
 }
 
 export interface CategorySelectorProps {
@@ -11,8 +12,8 @@ export interface CategorySelectorProps {
   allPlaces: Place[];
   isLoading: boolean;
   error: string | null;
-  onToggleItem: (item: Place) => void;
-  currentItems: Place[];
+  onToggleItems: (items: Place[]) => void;
+  selectedNames: ReadonlySet<string>;
 }
 
 export interface AllPlacesResponse {
