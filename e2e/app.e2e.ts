@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import type {
   DetailPlaceProps,
   ReviewStats,
@@ -62,6 +63,18 @@ const apiData = new Map<string, unknown>([
   ['/api/places/42/reviews', []],
   ['/api/places/42/reviews/summary', reviewSummary],
 ]);
+
+async function setMockSession(page: Page) {
+  await page.addInitScript(() => {
+    const payload = btoa(
+      JSON.stringify({
+        sub: '20260001',
+        exp: Math.floor(Date.now() / 1000) + 600,
+      }),
+    ).replace(/=+$/, '');
+    localStorage.setItem('accessToken', `test.${payload}.signature`);
+  });
+}
 
 test.beforeEach(async ({ page, baseURL }) => {
   if (!baseURL) throw new Error('테스트 서버 주소가 필요합니다.');
@@ -163,6 +176,91 @@ test('장소 사진을 키보드로 열고 닫으면 원래 위치로 포커스�
   await expect(openGrid).toBeFocused();
 });
 
+test.describe('리뷰 작성', () => {
+  test.beforeEach(async ({ page }) => {
+    await setMockSession(page);
+  });
+
+  test('별점과 본문이 비어 있으면 등록 요청을 보내지 않는다', async ({
+    page,
+  }) => {
+    let submissions = 0;
+    await page.route('**/api/places/42/reviews', (route) => {
+      submissions++;
+      return route.fulfill({ status: 400, json: {} });
+    });
+    await page.goto('/write-review/42');
+
+    const submit = page.getByRole('button', { name: '등록하기' });
+    const group = page.getByRole('group', {
+      name: '방문하신 장소의 별점을 남겨주세요',
+    });
+    const content = page.getByRole('textbox', { name: '리뷰를 작성해주세요.' });
+    await submit.click();
+    await expect(group).toBeFocused();
+    await expect(
+      page
+        .getByRole('alert', { name: '' })
+        .filter({ hasText: '별점을 선택해주세요.' }),
+    ).toBeVisible();
+    await expect(content).toHaveAccessibleDescription(
+      '리뷰 내용을 입력해주세요.',
+    );
+
+    await page.getByRole('button', { name: '별점 4점' }).click();
+    await content.fill('  ');
+    await submit.click();
+    await expect(content).toBeFocused();
+    await expect(content).toHaveAttribute('aria-invalid', 'true');
+    expect(submissions).toBe(0);
+  });
+
+  test('등록 실패 후 별점·본문·태그·사진을 유지하고 다시 등록할 수 있다', async ({
+    page,
+  }) => {
+    let submissions = 0;
+    await page.route('**/api/tags', (route) =>
+      route.fulfill({
+        json: { data: [{ tagId: 10, tagName: '분위기 좋아요' }] },
+      }),
+    );
+    await page.route('**/api/places/42/reviews', (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      submissions++;
+      return submissions === 1
+        ? route.fulfill({ status: 503, json: { message: '모의 등록 실패' } })
+        : route.fulfill({ status: 201, json: { data: null } });
+    });
+    await page.goto('/write-review/42');
+
+    const rating = page.getByRole('button', { name: '별점 4점' });
+    const content = page.getByRole('textbox', { name: '리뷰를 작성해주세요.' });
+    const tag = page.getByRole('button', { name: '# 분위기 좋아요' });
+    const submit = page.getByRole('button', { name: '등록하기' });
+    await rating.click();
+    await tag.click();
+    await content.fill('맛있게 먹었어요.');
+    await page
+      .locator('input[type="file"]')
+      .setInputFiles('public/asset/place-item-card/cafe-example.jpg');
+    const preview = page.getByRole('img', { name: 'preview-0' });
+    await expect(preview).toBeVisible();
+    await submit.click();
+
+    await expect(page.getByRole('alert')).toHaveText(
+      '리뷰를 등록하지 못했어요. 잠시 후 다시 시도해주세요.',
+    );
+    await expect(rating).toHaveAttribute('aria-pressed', 'true');
+    await expect(tag).toHaveAttribute('aria-pressed', 'true');
+    await expect(content).toHaveValue('맛있게 먹었어요.');
+    await expect(preview).toBeVisible();
+
+    await submit.click();
+    await expect(page).toHaveURL('/detail/42');
+    expect(submissions).toBe(2);
+  });
+});
+
 test('룰렛에서 중복 장소를 한 번만 선택하고 직접 입력한 후보는 유지한다', async ({
   page,
 }) => {
@@ -256,15 +354,7 @@ for (const collection of collections) {
   test(`${collection.name} 조회가 실패하면 재시도 결과를 표시한다`, async ({
     page,
   }) => {
-    await page.addInitScript(() => {
-      const payload = btoa(
-        JSON.stringify({
-          sub: '20260001',
-          exp: Math.floor(Date.now() / 1000) + 600,
-        }),
-      ).replace(/=+$/, '');
-      localStorage.setItem('accessToken', `test.${payload}.signature`);
-    });
+    await setMockSession(page);
 
     let recovered = false;
     await page.route(

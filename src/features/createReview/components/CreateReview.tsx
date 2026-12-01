@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
+import { isAxiosError } from 'axios';
 import TagButton from '../../../components/share/TagButton';
 import Spinner from '../../../components/share/Spinner';
 import ImageUploadPreview from '../../../components/share/ImageUploadPreview';
@@ -12,6 +13,9 @@ import { prepareUploadImage } from '../../../utils/prepareUploadImage';
 const CreateReview = () => {
   const { id } = useParams();
   const nextImageId = useRef(0);
+  const ratingGroupRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLTextAreaElement>(null);
+  const [hasSubmitted, setHasSubmitted] = useState(false);
   const [isImageProcessing, setIsImageProcessing] = useState(false);
   const [formData, setFormData] = useState({
     rating: 0,
@@ -23,6 +27,13 @@ const CreateReview = () => {
   const { data: tags, isLoading: isTagLoading } = useTagLists();
   const createReviewMutation = useCreateReview(Number(id));
   const isFormBusy = isImageProcessing || createReviewMutation.isPending;
+  const needsRating = formData.rating < 1 || formData.rating > 5;
+  const needsContent = formData.content.trim().length === 0;
+  const showRatingError = hasSubmitted && needsRating;
+  const showContentError = hasSubmitted && needsContent;
+  const submitStatus = isAxiosError(createReviewMutation.error)
+    ? createReviewMutation.error.response?.status
+    : undefined;
 
   const handleContentChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const content = e.currentTarget.value;
@@ -84,6 +95,14 @@ const CreateReview = () => {
     e.preventDefault();
     if (isFormBusy) return;
 
+    setHasSubmitted(true);
+    if (needsRating || needsContent) {
+      if (createReviewMutation.isError) createReviewMutation.reset();
+      if (needsRating) ratingGroupRef.current?.focus();
+      else contentRef.current?.focus();
+      return;
+    }
+
     const submitData = new FormData();
     submitData.append(
       'review',
@@ -116,7 +135,7 @@ const CreateReview = () => {
         <form onSubmit={handleSubmit} className="py-2 lg:py-6">
           <div className="space-y-2 px-8 py-5 lg:px-10">
             <div className="flex items-center gap-1">
-              <h1 className="text-lg font-bold">
+              <h1 id="review-rating-label" className="text-lg font-bold">
                 방문하신 장소의 별점을 남겨주세요
               </h1>
               <img
@@ -125,12 +144,31 @@ const CreateReview = () => {
                 className="mb-3 h-2.5"
               />
             </div>
-            <StarRating
-              value={formData.rating}
-              onChange={(newRating) =>
-                setFormData((prev) => ({ ...prev, rating: newRating }))
+            <div
+              ref={ratingGroupRef}
+              role="group"
+              tabIndex={-1}
+              aria-labelledby="review-rating-label"
+              aria-describedby={
+                showRatingError ? 'review-rating-error' : undefined
               }
-            />
+            >
+              <StarRating
+                value={formData.rating}
+                onChange={(newRating) =>
+                  setFormData((prev) => ({ ...prev, rating: newRating }))
+                }
+              />
+            </div>
+            {showRatingError && (
+              <p
+                id="review-rating-error"
+                role="alert"
+                className="text-sm text-red-700"
+              >
+                별점을 선택해주세요.
+              </p>
+            )}
           </div>
           <div className="space-y-2 p-8 lg:p-10">
             <h4 className="text-lg font-bold">어울리는 태그를 골라주세요!</h4>
@@ -142,6 +180,7 @@ const CreateReview = () => {
                     key={tag.tagId}
                     size="large"
                     onClick={() => handleSelectedTags(tag.tagId)}
+                    pressed={isSelected}
                     className={isSelected ? 'opacity-100' : 'opacity-60'}
                   >
                     {tag.tagName}
@@ -163,12 +202,27 @@ const CreateReview = () => {
             </div>
 
             <textarea
+              ref={contentRef}
               name="review"
               id="review"
+              aria-required="true"
+              aria-invalid={showContentError}
+              aria-describedby={
+                showContentError ? 'review-content-error' : undefined
+              }
               placeholder="방문한 장소의 리뷰를 남겨주세요!"
               className="custom-scroll h-40 rounded-md bg-[#F3F3F5] p-3 text-sm"
               onChange={handleContentChange}
             />
+            {showContentError && (
+              <p
+                id="review-content-error"
+                role="alert"
+                className="text-sm text-red-700"
+              >
+                리뷰 내용을 입력해주세요.
+              </p>
+            )}
           </div>
           <div className="flex items-center gap-2 px-8 py-5 lg:px-10">
             <input
@@ -216,7 +270,14 @@ const CreateReview = () => {
               ))}
             </div>
           </div>
-          <div className="flex justify-end px-8 py-5 lg:px-10">
+          <div className="flex flex-col items-end gap-2 px-8 py-5 lg:px-10">
+            {createReviewMutation.isError && (
+              <p role="alert" className="text-sm text-red-700">
+                {submitStatus === 400 || submitStatus === 422
+                  ? '리뷰 내용을 확인한 뒤 다시 등록해주세요.'
+                  : '리뷰를 등록하지 못했어요. 잠시 후 다시 시도해주세요.'}
+              </p>
+            )}
             <button
               type="submit"
               disabled={isFormBusy}

@@ -43,9 +43,5 @@ export const useCreateReview = (placeId: number) => {
         navigate(`/detail/${placeId}`);
       }
     },
-    onError: (error) => {
-      console.error(error);
-      toast.error('필수 항목을 입력해주세요.');
-    },
   });
 };
