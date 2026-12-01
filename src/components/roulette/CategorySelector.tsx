@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef } from 'react';
 import Spinner from '../share/Spinner';
 import type { CategorySelectorProps } from './model/types';
 
@@ -8,8 +8,8 @@ const CategorySelector: React.FC<CategorySelectorProps> = ({
   allPlaces,
   isLoading,
   error,
-  onToggleItem,
-  currentItems,
+  onToggleItems,
+  selectedNames,
 }) => {
   const [selectedCategory, setSelectedCategory] = useState<
     '전체' | '식당' | '카페'
@@ -30,6 +30,9 @@ const CategorySelector: React.FC<CategorySelectorProps> = ({
   };
 
   const itemsToShow = getItemsForCategory();
+  const isAllSelected =
+    itemsToShow.length > 0 &&
+    itemsToShow.every((item) => selectedNames.has(item.name));
 
   const [isBottom, setIsBottom] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -40,45 +43,6 @@ const CategorySelector: React.FC<CategorySelectorProps> = ({
 
     const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 5;
     setIsBottom(atBottom);
-  };
-
-  const [isAllSelected, setIsAllSelected] = useState(false);
-
-  //   const handleToggleItem = (item: Place) => {
-  //     if (rouletteItems.some((i) => i.name === item.name)) {
-  //       handleRemoveItem(item);
-  //     } else {
-  //       handleAddItem(item);
-  //     }
-  //   };
-
-  useEffect(() => {
-    const allNames = itemsToShow.map((i) => i.name);
-    const selectedNames = currentItems.map((i) => i.name);
-
-    const allIncluded =
-      allNames.length > 0 &&
-      allNames.every((name) => selectedNames.includes(name));
-
-    setIsAllSelected(allIncluded);
-  }, [itemsToShow, currentItems]);
-
-  const handleAllSelected = () => {
-    const all = itemsToShow;
-
-    if (!isAllSelected) {
-      all.forEach((item) => {
-        const exists = currentItems.some((ci) => ci.name === item.name);
-        if (!exists) onToggleItem(item);
-      });
-      setIsAllSelected(true);
-    } else {
-      all.forEach((item) => {
-        const exists = currentItems.some((ci) => ci.name === item.name);
-        if (exists) onToggleItem(item);
-      });
-      setIsAllSelected(false);
-    }
   };
 
   return (
@@ -100,21 +64,25 @@ const CategorySelector: React.FC<CategorySelectorProps> = ({
       <div className="relative">
         <div className="mb-4 flex items-center justify-end gap-2">
           <button
+            type="button"
+            aria-label="전체 선택하기"
+            aria-pressed={isAllSelected}
+            disabled={isLoading || !!error || itemsToShow.length === 0}
             data-selected={isAllSelected}
             className="flex shrink-0 cursor-pointer transition-colors duration-100 hover:scale-105"
-            onClick={() => handleAllSelected()}
+            onClick={() => onToggleItems(itemsToShow)}
           >
             {isAllSelected && (
               <img
                 src="/asset/explore-page/check.svg"
-                alt="check"
+                alt=""
                 className="h-9 w-9 shrink-0"
               />
             )}
             {!isAllSelected && (
               <img
                 src="/asset/explore-page/noneCheck.svg"
-                alt="noneCheck"
+                alt=""
                 className="h-9 w-9 shrink-0"
               />
             )}
@@ -136,11 +104,12 @@ const CategorySelector: React.FC<CategorySelectorProps> = ({
           {!isLoading &&
             !error &&
             itemsToShow.map((item) => {
-              const isAdded = currentItems.some((ci) => ci.name === item.name);
+              const isAdded = selectedNames.has(item.name);
               return (
                 <button
                   key={item.name}
-                  onClick={() => onToggleItem(item)}
+                  aria-pressed={isAdded}
+                  onClick={() => onToggleItems([item])}
                   className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors duration-200 sm:px-4 sm:py-2 sm:text-sm ${isAdded ? 'bg-[#77db30] text-white' : 'bg-gray-100 text-black hover:bg-[#E4F7D2]'}`}
                 >
                   {item.name}

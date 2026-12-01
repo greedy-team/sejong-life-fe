@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import type { Place, RouletteProps } from './model/types';
 import { drawRoulette } from './utils/draw';
 
-const Roulette: React.FC<RouletteProps> = ({ items, colors }) => {
+const Roulette: React.FC<RouletteProps> = ({ items }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [isSpinning, setIsSpinning] = useState<boolean>(false);
@@ -22,7 +22,7 @@ const Roulette: React.FC<RouletteProps> = ({ items, colors }) => {
       const size = Math.min(width, 500);
       canvas.width = size;
       canvas.height = size;
-      drawRoulette(ctx, items, colors);
+      drawRoulette(ctx, items);
     });
     resizeObserver.observe(container);
 
@@ -31,7 +31,7 @@ const Roulette: React.FC<RouletteProps> = ({ items, colors }) => {
       const labels = items.map((item) => item.name).join('');
       void document.fonts.load('700 12px "Pretendard Variable"', labels).then(
         () => {
-          if (!cancelled) drawRoulette(ctx, items, colors);
+          if (!cancelled) drawRoulette(ctx, items);
         },
         () => undefined,
       );
@@ -41,7 +41,7 @@ const Roulette: React.FC<RouletteProps> = ({ items, colors }) => {
       cancelled = true;
       resizeObserver.disconnect();
     };
-  }, [items, colors]);
+  }, [items]);
 
   const handleSpin = () => {
     if (isSpinning || items.length < 2) return;

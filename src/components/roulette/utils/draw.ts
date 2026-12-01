@@ -1,10 +1,6 @@
 import type { Place } from '../model/types';
 
-export const drawRoulette = (
-  ctx: CanvasRenderingContext2D,
-  items: Place[],
-  itemColors: string[],
-) => {
+export const drawRoulette = (ctx: CanvasRenderingContext2D, items: Place[]) => {
   const { width, height } = ctx.canvas;
   const centerX = width / 2;
   const centerY = height / 2;
@@ -16,11 +12,10 @@ export const drawRoulette = (
   items.forEach((item, i) => {
     const angle = arc * i - Math.PI / 2;
     const nextAngle = arc * (i + 1) - Math.PI / 2;
-    const fillColor = itemColors?.[i % itemColors.length];
 
     //룰렛 배경색
     ctx.beginPath();
-    ctx.fillStyle = fillColor;
+    ctx.fillStyle = '#F8FFF8';
     ctx.moveTo(centerX, centerY);
     ctx.arc(centerX, centerY, radius, angle, nextAngle);
     ctx.fill();
