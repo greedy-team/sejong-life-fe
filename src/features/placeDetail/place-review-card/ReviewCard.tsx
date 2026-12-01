@@ -3,9 +3,9 @@ import TagButton from '../../../components/share/TagButton';
 import Rating from '../../../components/share/Rating';
 import { formatDateDot } from '../../../utils/format';
 import { useState } from 'react';
+import type { MouseEvent } from 'react';
 import LightboxViewer from '../LightboxViewer';
 import LoginModal from '../../login/components/LoginModal';
-import LoginWidget from '../../login/components/LoginWidget';
 import { useReviewLike } from '../hooks';
 import { useAuth } from '../../../hooks/useAuth';
 import { toast } from 'react-toastify';
@@ -35,11 +35,12 @@ const ReviewCard = ({ review, placeId, onDelete }: ReviewCardProps) => {
     review.likeCount,
   );
 
-  const handleLikeClick = () => {
+  const handleLikeClick = (event: MouseEvent<HTMLButtonElement>) => {
     if (isLoggedIn) {
       handleLike();
     } else {
       toast.error('좋아요를 남기려면 로그인해주세요');
+      event.currentTarget.focus();
       setIsLoginOpen(true);
     }
   };
@@ -131,9 +132,7 @@ const ReviewCard = ({ review, placeId, onDelete }: ReviewCardProps) => {
         setIndex={setIndex}
       />
 
-      <LoginModal isOpen={isLoginOpen} onClose={() => setIsLoginOpen(false)}>
-        <LoginWidget onClose={() => setIsLoginOpen(false)} />
-      </LoginModal>
+      <LoginModal isOpen={isLoginOpen} onClose={() => setIsLoginOpen(false)} />
     </>
   );
 };
