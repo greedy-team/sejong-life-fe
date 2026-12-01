@@ -92,6 +92,7 @@ const SignUpForm = ({ onClose }: SignUpFormProps) => {
         onChange={handleChange}
         placeholder="닉네임"
         className="mb-1 rounded-lg border-2 border-black p-2 text-sm transition-all duration-100 focus:border-[#8BE34A] focus:ring-2 focus:ring-[#8BE34A] focus:outline-none"
+        autoFocus
       />
       <span className="mb-4 indent-2 text-[10px] text-[#73bd3e]">
         한글로 된 닉네임을 적어주세요.

@@ -1,7 +1,7 @@
 import { useState } from 'react';
+import type { MouseEvent } from 'react';
 import LoginModal from '../login/components/LoginModal';
 import { useNavigate } from 'react-router-dom';
-import LoginWidget from '../login/components/LoginWidget';
 import { useAuth } from '../../hooks/useAuth';
 import { toast } from 'react-toastify';
 
@@ -15,9 +15,12 @@ const ReviewWriteButton = ({ placeName, placeId }: ReviewWiteButtonProps) => {
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const navigate = useNavigate();
 
-  const handleClickedReviewWriteButton = () => {
+  const handleClickedReviewWriteButton = (
+    event: MouseEvent<HTMLButtonElement>,
+  ) => {
     if (!isLoggedIn) {
       toast.error('리뷰를 남기려면 로그인해주세요');
+      event.currentTarget.focus();
       setIsLoginOpen(true);
     } else {
       navigate(`/write-review/${placeId}`);
@@ -39,20 +42,19 @@ const ReviewWriteButton = ({ placeName, placeId }: ReviewWiteButtonProps) => {
           </div>
           <div className="flex">리뷰로 경험을 남겨보세요 !</div>
         </div>
-        <a
+        <button
+          type="button"
           onClick={handleClickedReviewWriteButton}
           className="flex w-full cursor-pointer items-center justify-center rounded-2xl border border-[#8BE34A] bg-[#77db30] px-6 py-3 font-semibold text-white hover:bg-[#8BE34A]"
         >
-          <div className="flex items-center gap-2">
-            <img src="/asset/place-detail-page/pencil.svg" alt="map" />
+          <span className="flex items-center gap-2">
+            <img src="/asset/place-detail-page/pencil.svg" alt="" />
             <span>리뷰쓰기</span>
-          </div>
-        </a>
+          </span>
+        </button>
       </div>
 
-      <LoginModal isOpen={isLoginOpen} onClose={() => setIsLoginOpen(false)}>
-        <LoginWidget onClose={() => setIsLoginOpen(false)} />
-      </LoginModal>
+      <LoginModal isOpen={isLoginOpen} onClose={() => setIsLoginOpen(false)} />
     </>
   );
 };

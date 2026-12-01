@@ -2,7 +2,6 @@ import { useAuth } from '../../hooks/useAuth';
 import { useState } from 'react';
 import { toast } from 'react-toastify';
 import LoginModal from '../../features/login/components/LoginModal';
-import LoginWidget from '../../features/login/components/LoginWidget';
 
 interface FavoriteButtonProps {
   className?: string;
@@ -26,6 +25,7 @@ const FavoriteButton = ({
       onToggleFavorite(e);
     } else {
       toast.error('장소를 저장하려면 로그인해주세요');
+      e.currentTarget.focus();
       setIsLoginOpen(true);
     }
   };
@@ -55,9 +55,7 @@ const FavoriteButton = ({
         )}
       </button>
 
-      <LoginModal isOpen={isLoginOpen} onClose={() => setIsLoginOpen(false)}>
-        <LoginWidget onClose={() => setIsLoginOpen(false)} />
-      </LoginModal>
+      <LoginModal isOpen={isLoginOpen} onClose={() => setIsLoginOpen(false)} />
     </>
   );
 };

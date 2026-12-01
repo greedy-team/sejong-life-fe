@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import LoginModal from '../../features/login/components/LoginModal';
-import LoginWidget from '../../features/login/components/LoginWidget';
 import { useAuth } from '../../hooks/useAuth';
 
 const Header = () => {
@@ -10,7 +9,7 @@ const Header = () => {
   const navigate = useNavigate();
 
   return (
-    <header className="flex h-20 w-full items-center px-8 py-2 md:px-20">
+    <header className="flex h-20 w-full items-center justify-between px-8 py-2 md:px-20">
       <Link to="/" className="w-fit">
         <img
           src="/asset/header/newLogo.svg"
@@ -18,14 +17,13 @@ const Header = () => {
           className="h-13"
         />
       </Link>
-      <div className="flex flex-1 items-center justify-end gap-4 sm:gap-8 md:gap-20">
-        <button>
-          <Link to="/login" className="font-bold"></Link>
-        </button>
-      </div>
       {!isLoggedIn ? (
         <button
-          onClick={() => setIsLoginOpen(true)}
+          type="button"
+          onClick={(event) => {
+            event.currentTarget.focus();
+            setIsLoginOpen(true);
+          }}
           className="flex cursor-pointer items-center gap-1 rounded-md bg-[#8BE34A] px-3 py-1.5 text-sm font-semibold text-[#2C3037] transition-colors duration-100 hover:bg-[#77db30]"
         >
           <img
@@ -54,9 +52,7 @@ const Header = () => {
         </button>
       )}
 
-      <LoginModal isOpen={isLoginOpen} onClose={() => setIsLoginOpen(false)}>
-        <LoginWidget onClose={() => setIsLoginOpen(false)} />
-      </LoginModal>
+      <LoginModal isOpen={isLoginOpen} onClose={() => setIsLoginOpen(false)} />
     </header>
   );
 };
