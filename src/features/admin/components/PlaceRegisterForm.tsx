@@ -1,5 +1,5 @@
 import { isAxiosError } from 'axios';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import type {
   TagProps,
   CategoryProps,
@@ -8,10 +8,10 @@ import type {
 import { fetchCategories } from '../../explore/apis/filterApi';
 import { fetchTagList } from '../../createReview/apis/tagApi';
 import TagButton from '../../../components/share/TagButton';
+import ImageUploadPreview from '../../../components/share/ImageUploadPreview';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import imageCompression from 'browser-image-compression';
 import { toast } from 'react-toastify';
-import { convertHeicToJpeg } from '../../../utils/convertHeicToJpeg';
+import { prepareUploadImage } from '../../../utils/prepareUploadImage';
 import { postPlace } from '../api/postPlace';
 import { usePlaceLookUp } from '../hooks/usePlaceLookUp';
 import PlaceLookUpModal from './PlaceLookUpModal';
@@ -26,7 +26,6 @@ const PlaceRegisterForm = ({ setIsFormOpen }: PlaceRegisterFormProps) => {
   const initial = searchParams.get('keyword') ?? '';
   const [categories, setCategories] = useState<CategoryProps[]>([]);
   const [tags, setTags] = useState<TagProps[]>([]);
-  const [preview, setPreview] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     placeName: initial,
     address: '',
@@ -46,6 +45,8 @@ const PlaceRegisterForm = ({ setIsFormOpen }: PlaceRegisterFormProps) => {
   const navigate = useNavigate();
   const [isImageProcessing, setIsImageProcessing] = useState(false);
   const [isSubmitProcessing, setIsSubmitProcessing] = useState(false);
+  const imageRequest = useRef<symbol | null>(null);
+  const submitInFlight = useRef(false);
 
   useEffect(() => {
     const fetchCategory = async () => {
@@ -60,6 +61,12 @@ const PlaceRegisterForm = ({ setIsFormOpen }: PlaceRegisterFormProps) => {
 
     fetchCategory();
     fetchTags();
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      imageRequest.current = null;
+    };
   }, []);
 
   const handleTextChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -109,53 +116,38 @@ const PlaceRegisterForm = ({ setIsFormOpen }: PlaceRegisterFormProps) => {
   };
 
   const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const input = e.currentTarget;
+    const file = input.files?.[0];
+    if (!file || submitInFlight.current) return;
+    input.value = '';
 
+    const request = Symbol();
+    imageRequest.current = request;
     setIsImageProcessing(true);
 
     try {
-      let processedFile = await convertHeicToJpeg(file);
-
-      //압축
-      const options = {
-        maxSizeMB: 1,
-        maxWidthOrHeight: 1600,
-        useWebWorker: true,
-      };
-
-      if (processedFile.size >= 1024 * 1024) {
-        const compressed = await imageCompression(processedFile, options);
-        processedFile = new File([compressed], processedFile.name, {
-          type: compressed.type,
-        });
-      }
-
-      const url = URL.createObjectURL(processedFile);
-      setPreview((prev) => {
-        if (prev) URL.revokeObjectURL(prev);
-        return url;
-      });
-
+      const processedFile = await prepareUploadImage(file);
+      if (imageRequest.current !== request) return;
       setFormData((prev) => ({
         ...prev,
         thumbnail: processedFile,
       }));
     } catch (err) {
+      if (imageRequest.current !== request) return;
       console.error('이미지 처리 중 오류:', err);
       toast.error('이미지 처리 중 문제가 발생했습니다.');
     } finally {
-      setIsImageProcessing(false);
-      e.target.value = '';
+      if (imageRequest.current === request) {
+        imageRequest.current = null;
+        setIsImageProcessing(false);
+      }
     }
   };
 
   const removeImage = () => {
-    setPreview((prev) => {
-      if (prev) URL.revokeObjectURL(prev);
-      return null;
-    });
-
+    if (submitInFlight.current) return;
+    imageRequest.current = null;
+    setIsImageProcessing(false);
     setFormData((prev) => ({
       ...prev,
       thumbnail: null,
@@ -164,7 +156,11 @@ const PlaceRegisterForm = ({ setIsFormOpen }: PlaceRegisterFormProps) => {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (isImageProcessing || imageRequest.current || submitInFlight.current) {
+      return;
+    }
 
+    submitInFlight.current = true;
     setIsSubmitProcessing(true);
 
     try {
@@ -197,7 +193,6 @@ const PlaceRegisterForm = ({ setIsFormOpen }: PlaceRegisterFormProps) => {
 
       toast.success('장소가 성공적으로 등록되었습니다');
       setIsFormOpen(false);
-      setIsSubmitProcessing(false);
       navigate(
         `/admin/places?keyword=${encodeURIComponent(formData.placeName)}`,
       );
@@ -207,6 +202,9 @@ const PlaceRegisterForm = ({ setIsFormOpen }: PlaceRegisterFormProps) => {
         ? error.response?.data?.message
         : undefined;
       toast.error(message ?? '장소를 등록하지 못했어요.');
+    } finally {
+      submitInFlight.current = false;
+      setIsSubmitProcessing(false);
     }
   };
 
@@ -416,6 +414,7 @@ const PlaceRegisterForm = ({ setIsFormOpen }: PlaceRegisterFormProps) => {
                 name="image"
                 type="file"
                 accept="image/*"
+                disabled={isSubmitProcessing}
                 className="hidden"
                 onChange={handleImageChange}
               />
@@ -430,20 +429,23 @@ const PlaceRegisterForm = ({ setIsFormOpen }: PlaceRegisterFormProps) => {
                     className="mx-auto mb-1 h-8"
                   />
                   <p>사진을 추가하세요.</p>
+                  {isImageProcessing && (
+                    <span role="status">사진 처리 중…</span>
+                  )}
                 </div>
               </label>
 
               <div className="flex flex-wrap gap-2">
-                {preview && (
+                {formData.thumbnail && (
                   <div className="relative">
-                    <img
-                      src={preview}
-                      alt={`preview`}
-                      className="h-24 w-24 rounded object-cover"
+                    <ImageUploadPreview
+                      file={formData.thumbnail}
+                      alt="미리보기"
                     />
                     <button
                       type="button"
-                      onClick={() => removeImage()}
+                      onClick={removeImage}
+                      disabled={isSubmitProcessing}
                       className="absolute top-1 right-1 cursor-pointer rounded-full bg-black/50 px-1 text-xs text-white"
                     >
                       ✕
@@ -455,20 +457,10 @@ const PlaceRegisterForm = ({ setIsFormOpen }: PlaceRegisterFormProps) => {
           </div>
           <button
             type="submit"
-            onClick={(e) => {
-              if (isImageProcessing) {
-                e.preventDefault();
-                toast.info('이미지 처리 중입니다. 잠시만 기다려주세요.');
-              }
-              if (isSubmitProcessing) {
-                e.preventDefault();
-                toast.info('등록 중입니다. 잠시만 기다려주세요.');
-              }
-            }}
-            data-selected={isImageProcessing || isSubmitProcessing}
-            className="mb-10 cursor-pointer rounded-xl border px-6 py-3 font-semibold text-white data-[selected=false]:bg-[#77db30] data-[selected=true]:bg-gray-300"
+            disabled={isImageProcessing || isSubmitProcessing}
+            className="mb-10 cursor-pointer rounded-xl border bg-[#77db30] px-6 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:bg-gray-300"
           >
-            추가하기
+            {isSubmitProcessing ? '등록 중…' : '추가하기'}
           </button>
         </form>
       </div>
