@@ -1,0 +1,224 @@
+import { expect, test } from '@playwright/test';
+import type {
+  DetailPlaceProps,
+  ReviewStats,
+} from '../src/features/placeDetail/model/types';
+import type { PlaceProps } from '../src/types/place';
+
+const category = '식당';
+const photos = [
+  '/asset/place-item-card/cafe-example.jpg',
+  '/asset/place-item-card/restaurant-example2.jpg',
+  '/asset/place-item-card/cafe-example.jpg?photo=3',
+];
+
+const place: PlaceProps = {
+  placeId: 42,
+  placeName: '세종식당',
+  mainImageUrl: photos[0],
+  categories: [{ categoryId: 1, categoryName: category }],
+  tags: [],
+  viewCount: 4,
+  reviewCount: 0,
+  isPartnership: false,
+};
+
+const detail: DetailPlaceProps = {
+  id: place.placeId,
+  name: place.placeName,
+  categories: place.categories,
+  tags: place.tags,
+  images: photos.map((url, index) => ({ imageId: index + 1, url })),
+  viewCount: place.viewCount,
+  mapLinks: { naverMap: '', kakaoMap: '', googleMap: '' },
+  isPartnership: false,
+  partnershipContent: '',
+};
+
+const reviewSummary: ReviewStats = {
+  reviewCount: 0,
+  averageRate: 0,
+  ratingDistribution: { '1': 0, '2': 0, '3': 0, '4': 0, '5': 0 },
+};
+
+const apiData = new Map<string, unknown>([
+  ['/api/places/hot', [place]],
+  ['/api/categories', place.categories],
+  ['/api/tags', []],
+  [
+    '/api/places',
+    {
+      places: [place],
+      page: {
+        page: 0,
+        size: 9,
+        totalElements: 1,
+        totalPages: 1,
+        hasNext: false,
+      },
+    },
+  ],
+  ['/api/places/42', detail],
+  ['/api/places/42/reviews', []],
+  ['/api/places/42/reviews/summary', reviewSummary],
+]);
+
+test.beforeEach(async ({ page, baseURL }) => {
+  if (!baseURL) throw new Error('테스트 서버 주소가 필요합니다.');
+  const origin = new URL(baseURL).origin;
+
+  await page.route(
+    (url) => url.origin !== origin,
+    (route) => route.abort(),
+  );
+  await page.route(`${origin}/api/**`, (route) => {
+    const { pathname } = new URL(route.request().url());
+    if (!apiData.has(pathname)) {
+      return route.fulfill({
+        status: 404,
+        json: { message: '등록되지 않은 모의 API' },
+      });
+    }
+    return route.fulfill({ json: { data: apiData.get(pathname) } });
+  });
+});
+
+test('탐색 화면의 지연 로딩 실패 후 기존 카테고리로 복구한다', async ({
+  page,
+}) => {
+  const exploreChunk = (url: URL) =>
+    /^\/assets\/ExplorePage-[^/]+\.js$/.test(url.pathname);
+  await page.route(exploreChunk, (route) => route.abort());
+  await page.goto('/');
+
+  const failedRequest = page.waitForEvent('requestfailed', {
+    predicate: (request) => exploreChunk(new URL(request.url())),
+  });
+  await page.getByRole('link', { name: category, exact: true }).press('Enter');
+  await failedRequest;
+
+  await expect(
+    page.getByRole('heading', { name: '화면을 불러오지 못했어요' }),
+  ).toBeVisible();
+  const retry = page.getByRole('button', { name: '다시 불러오기' });
+  await expect(retry).toBeFocused();
+
+  await page.unroute(exploreChunk);
+  await retry.press('Enter');
+
+  await expect(page).toHaveURL(
+    `/explore?category=${encodeURIComponent(category)}`,
+  );
+  await expect(
+    page.getByRole('button', { name: category, exact: true, pressed: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: place.placeName }),
+  ).toBeVisible();
+});
+
+test('장소 사진을 키보드로 열고 닫으면 원래 위치로 포커스가 돌아온다', async ({
+  page,
+}) => {
+  await page.goto('/detail/42');
+
+  const firstPhoto = page.getByRole('button', {
+    name: '장소 사진 1 확대',
+    exact: true,
+  });
+  const lightbox = page.getByRole('dialog', { name: 'Lightbox' });
+  await expect(firstPhoto).toBeVisible();
+  await page
+    .getByRole('banner')
+    .getByRole('button', { name: /로그인/ })
+    .focus();
+  await page.keyboard.press('Tab');
+  await expect(firstPhoto).toBeFocused();
+  await firstPhoto.press('Enter');
+  await expect(lightbox).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(lightbox).toBeHidden();
+  await expect(firstPhoto).toBeFocused();
+
+  const openGrid = page.getByRole('button', { name: '전체 사진 보기' });
+  await openGrid.press('Enter');
+  const grid = page.getByRole('dialog', { name: '전체 사진' });
+  await expect(grid).toBeVisible();
+  const closeGrid = grid.getByRole('button', { name: '닫기' });
+  await expect(closeGrid).toBeFocused();
+  await page.keyboard.press('Tab');
+  const gridPhoto = grid.getByRole('button', {
+    name: '장소 사진 1 확대',
+    exact: true,
+  });
+  await expect(gridPhoto).toBeFocused();
+
+  await gridPhoto.press('Enter');
+  await expect(lightbox).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(lightbox).toBeHidden();
+  await expect(gridPhoto).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(grid).toBeHidden();
+  await expect(openGrid).toBeFocused();
+});
+
+const collections = [
+  {
+    name: '저장한 장소',
+    url: '/mypage/myPlaces',
+    api: '/api/places/favorites/me',
+    error: '저장한 장소를 불러오지 못했어요.',
+    success: [place],
+    recoveredText: place.placeName,
+  },
+  {
+    name: '내 리뷰',
+    url: '/mypage/myReviews',
+    api: '/api/mypage/reviews',
+    error: '내 리뷰를 불러오지 못했어요.',
+    success: [],
+    recoveredText: '아직 작성한 리뷰가 없어요.',
+  },
+];
+
+for (const collection of collections) {
+  test(`${collection.name} 조회가 실패하면 재시도 결과를 표시한다`, async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const payload = btoa(
+        JSON.stringify({
+          sub: '20260001',
+          exp: Math.floor(Date.now() / 1000) + 600,
+        }),
+      ).replace(/=+$/, '');
+      localStorage.setItem('accessToken', `test.${payload}.signature`);
+    });
+
+    let recovered = false;
+    await page.route(
+      (url) => url.pathname === collection.api,
+      (route) => {
+        if (recovered) {
+          return route.fulfill({ json: { data: collection.success } });
+        }
+        return route.fulfill({
+          status: 503,
+          json: { message: '모의 조회 실패' },
+        });
+      },
+    );
+
+    await page.goto(collection.url);
+    await expect(page.getByRole('alert')).toHaveText(collection.error, {
+      timeout: 15_000,
+    });
+    recovered = true;
+    await page.getByRole('button', { name: '다시 시도' }).click();
+    await expect(
+      page.getByText(collection.recoveredText, { exact: true }),
+    ).toBeVisible();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+  });
+}
