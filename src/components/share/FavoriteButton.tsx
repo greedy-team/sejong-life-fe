@@ -32,18 +32,24 @@ const FavoriteButton = ({
 
   return (
     <>
-      <button onClick={handleFavoriteClick} className={`${className}`}>
+      <button
+        type="button"
+        aria-label="장소 저장"
+        aria-pressed={isFavorite}
+        onClick={handleFavoriteClick}
+        className={`rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700 ${className ?? ''}`}
+      >
         {!isFavorite && (
           <img
             src="/asset/place-item-card/bookmark.svg"
-            alt="비워진 북마크"
+            alt=""
             className="h-7"
           />
         )}
         {isFavorite && (
           <img
             src="/asset/place-item-card/fillBookmark.svg"
-            alt="채워진 북마크"
+            alt=""
             className="h-7"
           />
         )}

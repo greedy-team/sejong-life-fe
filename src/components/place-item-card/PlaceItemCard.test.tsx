@@ -28,8 +28,13 @@ describe('장소 아이템 카드 컴포넌트', () => {
     });
     expect(thumbnailImage).toBeInTheDocument();
 
-    const placeNameElement = screen.getByText(mockPlaceInfo.placeName);
-    expect(placeNameElement).toBeInTheDocument();
+    const placeLink = screen.getByRole('link', {
+      name: mockPlaceInfo.placeName,
+    });
+    expect(placeLink).toHaveAttribute('href', '/detail/1');
+    const bookmark = screen.getByRole('button', { name: '장소 저장' });
+    expect(bookmark).toHaveAttribute('aria-pressed', 'false');
+    expect(placeLink).not.toContainElement(bookmark);
 
     mockPlaceInfo.categories.forEach((category) => {
       const categoryElement = screen.getByText(category.categoryName);
@@ -37,9 +42,7 @@ describe('장소 아이템 카드 컴포넌트', () => {
     });
 
     mockPlaceInfo.tags.forEach((tag) => {
-      const tagElement = screen.getByRole('button', {
-        name: `# ${tag.tagName}`,
-      });
+      const tagElement = screen.getByText(`# ${tag.tagName}`);
       expect(tagElement).toBeInTheDocument();
     });
   });
