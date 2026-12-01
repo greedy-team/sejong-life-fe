@@ -1,3 +1,5 @@
+import type { ImageProps, TagProps } from '../../../types/place';
+
 export interface LogStreamParams {
   studentId: string;
   role: string;
@@ -5,11 +7,6 @@ export interface LogStreamParams {
 
 export interface LogEvent {
   timeout: number;
-}
-
-export interface ReviewTag {
-  tagId: number;
-  tagName: string;
 }
 
 export interface AdminReview {
@@ -23,8 +20,8 @@ export interface AdminReview {
   createdAt: string;
   placeId: number;
   placeName: string;
-  images: { imageId: number; url: string }[];
-  tags: ReviewTag[];
+  images: ImageProps[];
+  tags: TagProps[];
 }
 
 export interface AdminReviewsResponse {
@@ -41,4 +38,28 @@ export interface UseAdminReviewStreamReturn {
   disconnect: () => void;
   refresh: () => void;
   removeReview: (placeId: number, reviewId: number) => Promise<void>;
+}
+
+export interface PlaceLookUpItemResponseProps {
+  id: string;
+  name: string;
+  address: string;
+  latitude: number;
+  longitude: number;
+}
+
+export interface PlaceLookUpItemResponse {
+  message: string;
+  data: PlaceLookUpItemResponseProps[];
+}
+
+export interface PlaceUrlResponseProps {
+  kakaoUrl: string;
+  naverUrl: string;
+  googleUrl: string;
+}
+
+export interface PlaceUrlResponse {
+  message: string;
+  data: PlaceUrlResponseProps;
 }

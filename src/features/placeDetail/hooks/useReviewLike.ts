@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '../../../lib/query/queryKeys';
-import type { Review } from '../../../types/type';
+import type { Review } from '../model/types';
 import { useAuth } from '../../../hooks/useAuth';
-import { addReviewLike, removeReviewLike } from '../apis/reviewApi';
+import { addReviewLike, removeReviewLike } from '../api/reviewApi';
 import axios from 'axios';
 import { toast } from 'react-toastify';
 

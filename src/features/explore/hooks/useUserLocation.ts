@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import type { Coordinates } from '../../../types/type';
+import type { Coordinates } from '../model/types';
 
 export type UserLocationStatus = 'idle' | 'loading' | 'success' | 'error';
 

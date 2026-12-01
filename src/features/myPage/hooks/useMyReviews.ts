@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'react-toastify';
-import { deleteMyReview } from '../apis/deleteMyReview';
+import { deleteMyReview } from '../api/deleteMyReview';
 import { useMyReviewsQuery } from '../queries/useMyReviewsQuery';
 import { useAuth } from '../../../hooks/useAuth';
 import { queryKeys } from '../../../lib/query/queryKeys';

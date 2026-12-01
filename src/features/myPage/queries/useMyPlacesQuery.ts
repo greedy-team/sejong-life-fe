@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { getMyPlaces } from '../apis/getMyPlaces';
+import { getMyPlaces } from '../api/getMyPlaces';
 import { useAuth } from '../../../hooks/useAuth';
 import { queryKeys } from '../../../lib/query/queryKeys';
 

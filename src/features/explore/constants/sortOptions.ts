@@ -1,4 +1,4 @@
-import type { PlaceSortType } from '../../../types/type';
+import type { PlaceSortType } from '../model/types';
 
 export const PLACE_SORT_TYPES = {
   REVIEW_COUNT: 'REVIEW_COUNT',

@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { toast } from 'react-toastify';
-import { deleteFavoritePlace } from '../../explore/apis/deleteFavoritePlace';
-import { addFavoritePlace } from '../../explore/apis/addFavoritePlace';
+import { deleteFavoritePlace } from '../../explore/api/deleteFavoritePlace';
+import { addFavoritePlace } from '../../explore/api/addFavoritePlace';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
 import { useMyPlacesQuery } from '../queries/useMyPlacesQuery';
 import { useAuth } from '../../../hooks/useAuth';

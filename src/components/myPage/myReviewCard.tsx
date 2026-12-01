@@ -1,4 +1,4 @@
-import type { MyReview } from '../../types/type';
+import type { MyReview } from '../../features/myPage/model/types';
 import { useState } from 'react';
 import TagButton from '../share/TagButton';
 import LightboxViewer from '../../features/placeDetail/LightboxViewer';

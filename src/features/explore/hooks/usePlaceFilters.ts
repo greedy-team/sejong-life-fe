@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import type { FetchFilteredPlacesParams } from '../apis/placeApi';
-import type { PlaceSortType } from '../../../types/type';
+import type { FetchFilteredPlacesParams } from '../api/placeApi';
+import type { PlaceSortType } from '../model/types';
 import { DEFAULT_PLACE_SORT, isPlaceSortType } from '../constants/sortOptions';
 
 export function usePlaceFilters() {

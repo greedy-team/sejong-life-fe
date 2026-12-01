@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import type { PlaceProps } from '../../types/type';
+import type { PlaceProps } from '../../types/place';
 import { ICONS } from '../../features/share/constants/icons';
 
 interface PartnershipPlaceCardProps {

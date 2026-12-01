@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { queryKeys } from '../../../lib/query/queryKeys';
-import { getReviewStats } from '../apis/reviewApi';
+import { getReviewStats } from '../api/reviewApi';
 
 export const useReviewStats = (id: string) =>
   useQuery({

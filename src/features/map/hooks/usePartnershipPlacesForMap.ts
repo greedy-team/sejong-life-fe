@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { fetchFilteredPlaces } from '../../explore/apis/placeApi';
+import { fetchFilteredPlaces } from '../../explore/api/placeApi';
 import { queryKeys } from '../../../lib/query/queryKeys';
 
 export const usePartnershipPlacesForMap = (

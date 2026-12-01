@@ -11,7 +11,7 @@ import { useFilteredPlaces } from '../hooks/queries';
 import { usePlaceFilters } from '../hooks/usePlaceFilters';
 import { useUserLocation } from '../hooks/useUserLocation';
 import { DEFAULT_PLACE_SORT, PLACE_SORT_TYPES } from '../constants/sortOptions';
-import type { PlaceSortType } from '../../../types/type';
+import type { PlaceSortType } from '../model/types';
 import SortSelector from './SortSelector';
 import PartnershipFilter from './PartnershipFilter';
 

@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { registerMeetingProfile } from '../apis/meetingApi';
+import { registerMeetingProfile } from '../api/meetingApi';
 import type { ProfileRegisterPayload } from '../../../types/meetingType';
 import { queryKeys } from '../../../lib/query/queryKeys';
 

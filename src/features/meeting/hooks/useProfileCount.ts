@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { queryKeys } from '../../../lib/query/queryKeys';
-import { fetchProfileCount } from '../apis/meetingApi';
+import { fetchProfileCount } from '../api/meetingApi';
 import type { ProfileCountResponse } from '../../../types/meetingType';
 
 export const useProfileCount = () => {

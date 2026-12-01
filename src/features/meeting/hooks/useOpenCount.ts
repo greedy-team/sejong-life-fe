@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { queryKeys } from '../../../lib/query/queryKeys';
-import { fetchOpenCount } from '../apis/meetingApi';
+import { fetchOpenCount } from '../api/meetingApi';
 import type { OpenCountResponse } from '../../../types/meetingType';
 
 export const useOpenCount = () => {

@@ -6,7 +6,7 @@ import { usePartnershipPlacesForMap } from '../../features/map/hooks/usePartners
 import { ICONS } from '../../features/share/constants/icons';
 import { PartnershipPlaceCard } from './PartnershipPlaceCard';
 import MapCategorySelector from './MapCategorySelector';
-import type { PlaceProps } from '../../types/type';
+import type { PlaceProps } from '../../types/place';
 import RequestError from '../share/RequestError';
 
 type Props = {

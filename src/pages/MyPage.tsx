@@ -7,8 +7,8 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { getSession } from '../lib/auth/session';
 import { queryKeys } from '../lib/query/queryKeys';
 import RequestError from '../components/share/RequestError';
-import { getMyProfile } from '../features/myPage/apis/getMyProfile';
-import deleteUser from '../features/myPage/apis/deleteUser';
+import { getMyProfile } from '../features/myPage/api/getMyProfile';
+import deleteUser from '../features/myPage/api/deleteUser';
 import { toast } from 'react-toastify';
 import axios from 'axios';
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { PlaceLookUpItemResponseProps } from '../../../types/type';
+import type { PlaceLookUpItemResponseProps } from '../model/types';
 import { getPlaceLookup } from '../api/placeLookUp';
 
 export function usePlaceLookUp() {

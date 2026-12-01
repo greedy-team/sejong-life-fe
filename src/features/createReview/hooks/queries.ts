@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { queryKeys } from '../../../lib/query/queryKeys';
-import type { Tag } from '../../../types/type';
-import { fetchTagList } from '../apis/tagApi';
+import type { TagListResponse } from '../../explore/model/types';
+import { fetchCategoryTags } from '../../explore/api/filterApi';
 
 export const useTagLists = () => {
-  return useQuery<Tag>({
+  return useQuery<TagListResponse>({
     queryKey: queryKeys.tags.all,
-    queryFn: () => fetchTagList(),
+    queryFn: () => fetchCategoryTags(),
     staleTime: Infinity,
     gcTime: Infinity,
   });

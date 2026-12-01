@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { queryKeys } from '../../../lib/query/queryKeys';
-import { fetchMeetingProfiles } from '../apis/meetingApi';
+import { fetchMeetingProfiles } from '../api/meetingApi';
 import type { Profile } from '../../../types/meetingType';
 
 export const useMeetingProfiles = () => {

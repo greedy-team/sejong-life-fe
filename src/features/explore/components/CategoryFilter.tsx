@@ -1,4 +1,4 @@
-import type { CategoryProps } from '../../../types/type';
+import type { CategoryProps } from '../../../types/place';
 import RequestError from '../../../components/share/RequestError';
 import { usePlaceFilters } from '../hooks/usePlaceFilters';
 import { useCategoryLists } from '../hooks/queries';

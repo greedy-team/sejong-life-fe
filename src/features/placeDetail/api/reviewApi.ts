@@ -1,4 +1,4 @@
-import type { Review, ReviewStats } from '../../../types/type';
+import type { Review, ReviewStats } from '../model/types';
 import { api, authApi } from '../../../api/api';
 
 export const getPlaceReview = async (

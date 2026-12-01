@@ -1,4 +1,4 @@
-import type { Review } from '../../../types/type';
+import type { Review } from '../model/types';
 import TagButton from '../../../components/share/TagButton';
 import Rating from '../../../components/share/Rating';
 import { formatDateDot } from '../../../utils/format';

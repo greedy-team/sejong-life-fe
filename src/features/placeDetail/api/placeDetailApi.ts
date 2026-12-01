@@ -1,11 +1,11 @@
 import { api } from '../../../api/api';
-import type { DetailPlace } from '../../../types/type';
+import type { PlaceDetailResponse } from '../model/types';
 
 export const getPlaceDetails = async (
   placeId: string,
   signal?: AbortSignal,
 ) => {
-  const response = await api.get<DetailPlace>(
+  const response = await api.get<PlaceDetailResponse>(
     `/api/places/${encodeURIComponent(placeId)}`,
     { signal },
   );

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { queryKeys } from '../../../lib/query/queryKeys';
-import type { HotPlaceApiResponse } from '../../../components/place-item-card/model/type';
-import { fetchHotPlaces } from '../apis/hotPlaceApi';
+import type { HotPlaceApiResponse } from '../model/types';
+import { fetchHotPlaces } from '../api/hotPlaceApi';
 
 export const useHotPlaces = () => {
   return useQuery<HotPlaceApiResponse>({

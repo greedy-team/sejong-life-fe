@@ -1,12 +1,11 @@
 import { isAxiosError } from 'axios';
 import { useState, useEffect, useRef } from 'react';
-import type {
-  TagProps,
-  CategoryProps,
-  PlaceLookUpItemResponseProps,
-} from '../../../types/type';
-import { fetchCategories } from '../../explore/apis/filterApi';
-import { fetchTagList } from '../../createReview/apis/tagApi';
+import type { TagProps, CategoryProps } from '../../../types/place';
+import type { PlaceLookUpItemResponseProps } from '../model/types';
+import {
+  fetchCategories,
+  fetchCategoryTags,
+} from '../../explore/api/filterApi';
 import TagButton from '../../../components/share/TagButton';
 import ImageUploadPreview from '../../../components/share/ImageUploadPreview';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -55,7 +54,7 @@ const PlaceRegisterForm = ({ setIsFormOpen }: PlaceRegisterFormProps) => {
     };
 
     const fetchTags = async () => {
-      const res = await fetchTagList();
+      const res = await fetchCategoryTags();
       setTags(res.data);
     };
 

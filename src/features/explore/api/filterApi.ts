@@ -1,10 +1,10 @@
 import { api } from '../../../api/api';
-import type { Category, Tag } from '../../../types/type';
+import type { CategoryListResponse, TagListResponse } from '../model/types';
 
 // 카테고리 api
-export const fetchCategories = async (): Promise<Category> => {
+export const fetchCategories = async (): Promise<CategoryListResponse> => {
   try {
-    const response = await api.get('/api/categories');
+    const response = await api.get<CategoryListResponse>('/api/categories');
     return response.data;
   } catch (error) {
     console.error('카테고리 조회 실패:', error);
@@ -13,9 +13,11 @@ export const fetchCategories = async (): Promise<Category> => {
 };
 
 // 카테고리별 태그 api
-export const fetchCategoryTags = async (categoryId?: number): Promise<Tag> => {
+export const fetchCategoryTags = async (
+  categoryId?: number,
+): Promise<TagListResponse> => {
   try {
-    const response = await api.get(`/api/tags`, {
+    const response = await api.get<TagListResponse>(`/api/tags`, {
       params: categoryId ? { categoryId } : {},
     });
     return response.data;
