@@ -1,5 +1,5 @@
 import Spinner from '../../components/share/Spinner';
-import type { ReviewStats } from '../../types/type';
+import type { ReviewStats } from './model/types';
 
 export interface ReviewStatsProps {
   stats: ReviewStats;

@@ -1,4 +1,4 @@
-import type { PlaceLookUpItemResponseProps } from '../../../types/type';
+import type { PlaceLookUpItemResponseProps } from '../model/types';
 
 type Props = {
   items: PlaceLookUpItemResponseProps[];

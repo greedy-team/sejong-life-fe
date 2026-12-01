@@ -3,7 +3,7 @@ import axios from 'axios';
 import { toast } from 'react-toastify';
 import { useAuth } from '../../../hooks/useAuth';
 import { queryKeys } from '../../../lib/query/queryKeys';
-import type { Review } from '../../../types/type';
+import type { Review } from '../model/types';
 import { deleteReview, getPlaceReview } from '../api/reviewApi';
 
 export const usePlaceReview = (id: string) => {

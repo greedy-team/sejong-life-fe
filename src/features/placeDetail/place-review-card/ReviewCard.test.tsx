@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
 import { renderWithProviders } from '../../../test/renderWithProviders';
-import type { Review } from '../../../types/type';
+import type { Review } from '../model/types';
 import ReviewCard from './ReviewCard';
 
 const mockReview: Review = {

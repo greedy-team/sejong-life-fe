@@ -1,10 +1,7 @@
 import { isAxiosError } from 'axios';
 import { useState, useEffect, useRef } from 'react';
-import type {
-  TagProps,
-  CategoryProps,
-  PlaceLookUpItemResponseProps,
-} from '../../../types/type';
+import type { TagProps, CategoryProps } from '../../../types/place';
+import type { PlaceLookUpItemResponseProps } from '../model/types';
 import {
   fetchCategories,
   fetchCategoryTags,

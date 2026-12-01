@@ -1,4 +1,8 @@
-import type { Coordinates, Place, PlaceSortType } from '../../../types/type';
+import type {
+  Coordinates,
+  PlaceListResponse,
+  PlaceSortType,
+} from '../model/types';
 import { api } from '../../../api/api';
 import { DEFAULT_PLACE_SORT, PLACE_SORT_TYPES } from '../constants/sortOptions';
 
@@ -25,7 +29,7 @@ export const fetchFilteredPlaces = async (
     size = 9,
   }: Partial<FetchFilteredPlacesParams>,
   signal?: AbortSignal,
-): Promise<Place> => {
+): Promise<PlaceListResponse> => {
   const params = new URLSearchParams({
     category,
     partnershipOnly: String(isPartnershipOnly),
@@ -44,6 +48,9 @@ export const fetchFilteredPlaces = async (
   const trimmedKeyword = keyword.trim();
   if (trimmedKeyword) params.set('keyword', trimmedKeyword);
 
-  const response = await api.get<Place>('/api/places', { params, signal });
+  const response = await api.get<PlaceListResponse>('/api/places', {
+    params,
+    signal,
+  });
   return response.data;
 };

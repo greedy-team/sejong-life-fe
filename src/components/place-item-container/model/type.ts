@@ -1,7 +1,7 @@
-import type { PlaceInfo } from '../../place-item-card/model/type';
+import type { PlaceProps } from '../../../types/place';
 
 export interface ItemContainerProps {
   title: string;
-  items: PlaceInfo[];
+  items: PlaceProps[];
   iconSrc?: string;
 }

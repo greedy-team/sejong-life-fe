@@ -1,4 +1,4 @@
-import type { PageInfo } from '../../types/type';
+import type { PageInfo } from '../../types/place';
 import { getPageNumbers } from '../../utils/pagination';
 
 interface PlacePaginationProps {

@@ -1,6 +1,6 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
-import type { PlaceProps } from '../../types/type';
+import type { PlaceProps } from '../../types/place';
 import { deletePlace } from '../../features/admin/api/deletePlace';
 import { toast } from 'react-toastify';
 import FavoriteButton from '../share/FavoriteButton';

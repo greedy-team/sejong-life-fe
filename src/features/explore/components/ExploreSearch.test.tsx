@@ -4,11 +4,11 @@ import { useNavigate } from 'react-router-dom';
 import { expect, test, vi } from 'vitest';
 import { server } from '../../../mock/server';
 import { renderWithProviders } from '../../../test/renderWithProviders';
-import type { Place } from '../../../types/type';
+import type { PlaceListResponse } from '../model/types';
 import ExplorePage from '../../../pages/ExplorePage';
 
 function placesResponse(names: string[], page: number, totalPages = 1) {
-  return HttpResponse.json<Place>({
+  return HttpResponse.json<PlaceListResponse>({
     message: '장소 목록 조회 성공',
     data: {
       places: names.map((placeName, index) => ({

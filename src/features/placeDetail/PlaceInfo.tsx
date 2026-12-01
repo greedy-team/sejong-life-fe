@@ -1,4 +1,4 @@
-import type { DetailPlaceProps } from '../../types/type';
+import type { DetailPlaceProps } from './model/types';
 import TagButton from '../../components/share/TagButton';
 import { toast } from 'react-toastify';
 import FavoriteButton from '../../components/share/FavoriteButton';

@@ -1,4 +1,4 @@
-import type { CategoryProps } from '../../types/type';
+import type { CategoryProps } from '../../types/place';
 import { useCategoryLists } from '../../features/explore/hooks/queries';
 
 type Props = {

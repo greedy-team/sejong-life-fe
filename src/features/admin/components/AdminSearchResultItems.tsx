@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import PlaceItemCard from '../../../components/place-item-card/PlaceItemCard';
 import { useSearchParams } from 'react-router-dom';
-import type { PlaceProps } from '../../../types/type';
+import type { PlaceProps } from '../../../types/place';
 import { fetchSearchResult } from '../api/searchResultApi';
 import PlaceRegisterForm from './PlaceRegisterForm';
 

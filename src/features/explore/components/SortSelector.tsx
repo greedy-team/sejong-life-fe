@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { PlaceSortType } from '../../../types/type';
+import type { PlaceSortType } from '../model/types';
 import {
   PLACE_SORT_OPTIONS,
   PLACE_SORT_TYPES,
