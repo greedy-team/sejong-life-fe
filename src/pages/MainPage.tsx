@@ -1,6 +1,6 @@
 import Banner from '../components/place-item-container/Banner';
 import ItemContainer from '../components/place-item-container/ItemContainer';
-import PageRouterButton from '../components/share/PageRouterButton';
+import PageRouterLink from '../components/share/PageRouterLink';
 import RequestError from '../components/share/RequestError';
 import Footer from '../layout/components/Footer';
 import { useHotPlaces } from '../features/main/hooks';
@@ -56,21 +56,21 @@ const MainPage = () => {
 
         <div className="mx-auto grid max-w-md grid-cols-4 justify-items-center gap-3 px-4 pt-4 sm:gap-5">
           {menus.map((m) => (
-            <PageRouterButton
+            <PageRouterLink
               key={m.label}
               to={`/explore?category=${encodeURIComponent(m.category)}`}
               icon={m.icon}
             >
               <span>{m.label}</span>
-            </PageRouterButton>
+            </PageRouterLink>
           ))}
 
-          <PageRouterButton
+          <PageRouterLink
             to="/roulette"
             icon="/asset/pageRouterButton/rouletteIcon.svg"
           >
             <span>룰렛</span>
-          </PageRouterButton>
+          </PageRouterLink>
         </div>
 
         <div className="mt-10 mb-8 border-b border-gray-100" />
