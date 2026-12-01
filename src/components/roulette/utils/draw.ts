@@ -60,10 +60,10 @@ export const drawRoulette = (
     ctx.rotate(textAngle + Math.PI / 2);
 
     if (fontSize === 0) {
-      ctx.font = `bold 12px Pretendard`;
+      ctx.font = `bold 12px "Pretendard Variable", sans-serif`;
       ctx.fillText('⁝', 0, 0);
     } else {
-      ctx.font = `bold ${fontSize}px Pretendard`;
+      ctx.font = `bold ${fontSize}px "Pretendard Variable", sans-serif`;
     }
 
     const maxTextHeight = radius * 0.55;

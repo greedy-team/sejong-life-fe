@@ -6,12 +6,13 @@ import { useCreateReview } from '../hooks/mutations';
 import { useTagLists } from '../hooks';
 import StarRating from './StarRating';
 import { toast } from 'react-toastify';
-import heic2any from 'heic2any';
+import { convertHeicToJpeg } from '../../../utils/convertHeicToJpeg';
 import imageCompression from 'browser-image-compression';
 
 const CreateReview = () => {
   const { id } = useParams();
   const [previews, setPreviews] = useState<string[]>([]);
+  const [isImageProcessing, setIsImageProcessing] = useState(false);
   const [formData, setFormData] = useState({
     rating: 0,
     content: '',
@@ -21,12 +22,11 @@ const CreateReview = () => {
 
   const { data: tags, isLoading: isTagLoading } = useTagLists();
   const createReviewMutation = useCreateReview(Number(id));
+  const isFormBusy = isImageProcessing || createReviewMutation.isPending;
 
   const handleContentChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    setFormData({
-      ...formData,
-      content: e.target.value,
-    });
+    const content = e.currentTarget.value;
+    setFormData((prev) => ({ ...prev, content }));
   };
 
   const handleSelectedTags = (tagId: number) => {
@@ -45,34 +45,20 @@ const CreateReview = () => {
   };
 
   const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (!e.target.files) return;
-    const files = Array.from(e.target.files);
+    const input = e.currentTarget;
+    if (isFormBusy || !input.files?.length) return;
+    const files = Array.from(input.files);
 
+    setIsImageProcessing(true);
     try {
       const convertedFiles = await Promise.all(
         files.map(async (file) => {
-          if (
-            file.type === 'image/heic' ||
-            file.name.toLowerCase().endsWith('.heic')
-          ) {
-            try {
-              const convertedBlob = (await heic2any({
-                blob: file,
-                toType: 'image/jpeg',
-                quality: 0.8,
-              })) as Blob;
-
-              return new File(
-                [convertedBlob],
-                file.name.replace(/\.heic$/i, '.jpg'),
-                { type: 'image/jpeg' },
-              );
-            } catch (err) {
-              console.error('HEIC 변환 실패:', err);
-              return file;
-            }
+          try {
+            return await convertHeicToJpeg(file);
+          } catch (err) {
+            console.error('HEIC 변환 실패:', err);
+            return file;
           }
-          return file;
         }),
       );
 
@@ -108,9 +94,10 @@ const CreateReview = () => {
     } catch (err) {
       console.error('이미지 처리 중 오류:', err);
       toast.error('이미지 처리 중 문제가 발생했습니다.');
+    } finally {
+      input.value = '';
+      setIsImageProcessing(false);
     }
-
-    e.target.value = '';
   };
 
   const handleRemoveImage = (index: number) => {
@@ -123,6 +110,7 @@ const CreateReview = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isFormBusy) return;
 
     const submitData = new FormData();
     submitData.append(
@@ -217,6 +205,7 @@ const CreateReview = () => {
               type="file"
               accept="image/*"
               multiple
+              disabled={isFormBusy}
               onChange={handleImageChange}
               className="hidden"
             />
@@ -231,7 +220,11 @@ const CreateReview = () => {
                   className="mx-auto mb-1 h-8"
                 />
                 <p>사진을 추가해보세요.</p>
-                <span>사진 {previews.length}</span>
+                <span role="status">
+                  {isImageProcessing
+                    ? '사진 처리 중…'
+                    : `사진 ${previews.length}`}
+                </span>
               </div>
             </label>
 
@@ -244,6 +237,7 @@ const CreateReview = () => {
                     className="h-24 w-24 rounded object-cover"
                   />
                   <button
+                    type="button"
                     onClick={() => handleRemoveImage(index)}
                     disabled={createReviewMutation.isPending}
                     className="absolute top-1 right-1 cursor-pointer rounded-full bg-black/50 px-1 text-xs text-white"
@@ -257,8 +251,8 @@ const CreateReview = () => {
           <div className="flex justify-end px-8 py-5 lg:px-10">
             <button
               type="submit"
-              disabled={createReviewMutation.isPending}
-              className="text-md rounded-2xl bg-[#8BE34A] px-5 py-3 font-bold text-white"
+              disabled={isFormBusy}
+              className="text-md rounded-2xl bg-[#8BE34A] px-5 py-3 font-bold text-white disabled:opacity-60"
             >
               {createReviewMutation.isPending ? '등록 중...' : '등록하기'}
             </button>

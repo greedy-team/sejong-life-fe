@@ -11,7 +11,7 @@ import TagButton from '../../../components/share/TagButton';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import imageCompression from 'browser-image-compression';
 import { toast } from 'react-toastify';
-import heic2any from 'heic2any';
+import { convertHeicToJpeg } from '../../../utils/convertHeicToJpeg';
 import { postPlace } from '../api/postPlace';
 import { usePlaceLookUp } from '../hooks/usePlaceLookUp';
 import PlaceLookUpModal from './PlaceLookUpModal';
@@ -115,25 +115,7 @@ const PlaceRegisterForm = ({ setIsFormOpen }: PlaceRegisterFormProps) => {
     setIsImageProcessing(true);
 
     try {
-      //HEIC → JPG 변환
-      let processedFile = file;
-
-      if (
-        file.type === 'image/heic' ||
-        file.name.toLowerCase().endsWith('.heic')
-      ) {
-        const convertedBlob = (await heic2any({
-          blob: file,
-          toType: 'image/jpeg',
-          quality: 0.8,
-        })) as Blob;
-
-        processedFile = new File(
-          [convertedBlob],
-          file.name.replace(/\.heic$/i, '.jpg'),
-          { type: 'image/jpeg' },
-        );
-      }
+      let processedFile = await convertHeicToJpeg(file);
 
       //압축
       const options = {

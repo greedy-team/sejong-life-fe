@@ -13,9 +13,6 @@ import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import MyPage from './pages/MyPage';
 import MyReviewPage from './pages/MyReviewPage';
-import AdminPlacesPage from './pages/AdminPlacesPage';
-import AdminPage from './pages/AdminPage';
-import AdminReviewsPage from './pages/AdminReviewsPage';
 import AdminProtectedRoute from './features/admin/components/AdminProtectedRoute';
 import MyPlacesPage from './pages/MyPlacesPage';
 import PrivacyPolicy from './pages/PrivacyPolicyPage';
@@ -31,6 +28,9 @@ const PrepareServicePage = lazy(() => import('./pages/PrepareServicePage'));
 const ExplorePage = lazy(() => import('./pages/ExplorePage'));
 const AllReviewPage = lazy(() => import('./pages/AllReviewsPage'));
 const RoulettePage = lazy(() => import('./pages/RoulettePage'));
+const AdminPlacesPage = lazy(() => import('./pages/AdminPlacesPage'));
+const AdminPage = lazy(() => import('./pages/AdminPage'));
+const AdminReviewsPage = lazy(() => import('./pages/AdminReviewsPage'));
 
 function LegacySearchRedirect() {
   const { search } = useLocation();
