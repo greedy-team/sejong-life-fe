@@ -2,6 +2,8 @@ export type Place = { name: string; id?: number };
 
 export interface RouletteProps {
   items: Place[];
+  isSpinning: boolean;
+  onSpinningChange: (spinning: boolean) => void;
 }
 
 export interface CategorySelectorProps {

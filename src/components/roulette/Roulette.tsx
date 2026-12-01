@@ -3,12 +3,22 @@ import { useNavigate } from 'react-router-dom';
 import type { Place, RouletteProps } from './model/types';
 import { drawRoulette } from './utils/draw';
 
-const Roulette: React.FC<RouletteProps> = ({ items }) => {
+const SPIN_DURATION_MS = 4000;
+
+const Roulette: React.FC<RouletteProps> = ({
+  items,
+  isSpinning,
+  onSpinningChange,
+}) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const [isSpinning, setIsSpinning] = useState<boolean>(false);
+  const spinTimer = useRef<number | undefined>(undefined);
   const [result, setResult] = useState<Place | null>(null);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    return () => window.clearTimeout(spinTimer.current);
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -44,29 +54,26 @@ const Roulette: React.FC<RouletteProps> = ({ items }) => {
   }, [items]);
 
   const handleSpin = () => {
-    if (isSpinning || items.length < 2) return;
-    setIsSpinning(true);
-    setResult(null);
-
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || isSpinning || items.length < 2) return;
+
+    onSpinningChange(true);
+    setResult(null);
 
     canvas.style.transition = 'none';
     canvas.style.transform = 'rotate(0deg)';
     canvas.getBoundingClientRect();
 
-    setTimeout(() => {
-      const randomIndex = Math.floor(Math.random() * items.length);
-      const arc = 360 / items.length;
-      const rotateDeg = 1800 + 360 - arc * randomIndex - arc / 2;
-      canvas.style.transition = 'transform 4s cubic-bezier(0.25, 0.1, 0.25, 1)';
-      canvas.style.transform = `rotate(${rotateDeg}deg)`;
+    const randomIndex = Math.floor(Math.random() * items.length);
+    const arc = 360 / items.length;
+    const rotateDeg = 1800 + 360 - arc * randomIndex - arc / 2;
+    canvas.style.transition = `transform ${SPIN_DURATION_MS}ms cubic-bezier(0.25, 0.1, 0.25, 1)`;
+    canvas.style.transform = `rotate(${rotateDeg}deg)`;
 
-      setTimeout(() => {
-        setResult(items[randomIndex]);
-        setIsSpinning(false);
-      }, 4000);
-    }, 10);
+    spinTimer.current = window.setTimeout(() => {
+      setResult(items[randomIndex]);
+      onSpinningChange(false);
+    }, SPIN_DURATION_MS);
   };
 
   const handleGoToReview = () => {

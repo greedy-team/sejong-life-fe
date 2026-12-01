@@ -24,6 +24,7 @@ function toRoulettePlaces(data: AllPlacesResponse): Place[] {
 
 const RoulettePage = () => {
   const [rouletteItems, setRouletteItems] = useState<Place[]>([]);
+  const [isSpinning, setIsSpinning] = useState(false);
   const selectedNames = new Set(rouletteItems.map((item) => item.name));
   const manualItems = rouletteItems.filter((item) => item.id === undefined);
 
@@ -108,9 +109,17 @@ const RoulettePage = () => {
 
       <div className="mx-auto flex w-full max-w-7xl flex-col items-center gap-8 lg:flex-row lg:items-start lg:justify-center">
         <div className="w-full lg:w-7/12">
-          <Roulette items={rouletteItems} />
+          <Roulette
+            items={rouletteItems}
+            isSpinning={isSpinning}
+            onSpinningChange={setIsSpinning}
+          />
         </div>
-        <div className="flex w-full flex-col gap-8 lg:w-5/12">
+        <fieldset
+          aria-label="룰렛 후보 편집"
+          className="flex w-full min-w-0 flex-col gap-8 lg:w-5/12"
+          disabled={isSpinning}
+        >
           <CategorySelector
             restaurants={restaurants}
             cafes={cafes}
@@ -125,7 +134,7 @@ const RoulettePage = () => {
             onRemoveItem={handleRemoveItem}
             manualItems={manualItems}
           />
-        </div>
+        </fieldset>
       </div>
     </div>
   );

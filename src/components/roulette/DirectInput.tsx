@@ -60,6 +60,8 @@ const DirectInput: React.FC<DirectInputProps> = ({
               >
                 <span className="text-sm text-gray-800">{item.name}</span>
                 <button
+                  type="button"
+                  aria-label={`${item.name} 후보 삭제`}
                   onClick={() => onRemoveItem(item)}
                   className="font-bold text-red-500 hover:text-red-700"
                 >
