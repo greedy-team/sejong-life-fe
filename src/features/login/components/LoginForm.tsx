@@ -15,6 +15,7 @@ const LoginForm = ({ setIsNewUser, onClose }: LoginFormProps) => {
     sejongPortalPw: '',
   });
   const [isLoggingIn, setIsLoggingIn] = useState(false);
+  const [hasLoginError, setHasLoginError] = useState(false);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -28,6 +29,7 @@ const LoginForm = ({ setIsNewUser, onClose }: LoginFormProps) => {
     e.preventDefault();
     if (isLoggingIn) return;
     setIsLoggingIn(true);
+    setHasLoginError(false);
 
     try {
       const data = await requestLogin(loginForm);
@@ -36,7 +38,6 @@ const LoginForm = ({ setIsNewUser, onClose }: LoginFormProps) => {
         localStorage.setItem('name', data.data.userInfo.name);
         localStorage.setItem('studentId', data.data.userInfo.studentId);
         setIsNewUser(true);
-        toast.info('회원가입 화면으로 이동합니다.');
         return;
       }
       startSession(data.data.accessToken);
@@ -45,7 +46,7 @@ const LoginForm = ({ setIsNewUser, onClose }: LoginFormProps) => {
       onClose();
     } catch (error) {
       console.error('로그인 실패: ', error);
-      toast.error('로그인 실패');
+      setHasLoginError(true);
     } finally {
       setIsLoggingIn(false);
     }
@@ -86,6 +87,11 @@ const LoginForm = ({ setIsNewUser, onClose }: LoginFormProps) => {
       <span className="mb-4 indent-2 text-[10px] text-[#73bd3e]">
         학사정보시스템 비밀번호를 사용해주세요.
       </span>
+      {hasLoginError && (
+        <p role="alert" className="mb-3 text-sm text-red-700">
+          로그인에 실패했습니다.
+        </p>
+      )}
       <button
         type="submit"
         disabled={isLoggingIn}

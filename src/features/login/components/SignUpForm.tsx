@@ -15,6 +15,7 @@ interface SignUpFormProps {
 
 const SignUpForm = ({ onClose }: SignUpFormProps) => {
   const { startSession } = useAuth();
+  const [errorMessage, setErrorMessage] = useState('');
   const [signUpForm, setSignUpForm] = useState<SignUpFormData>(() => {
     const savedStudentId = localStorage.getItem('studentId') || '';
     const savedName = localStorage.getItem('name') || '';
@@ -37,10 +38,11 @@ const SignUpForm = ({ onClose }: SignUpFormProps) => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!signUpForm.nickname) {
-      toast.error('모든 필드를 입력해주세요.');
+      setErrorMessage('닉네임을 입력해주세요.');
       return;
     }
 
+    setErrorMessage('');
     try {
       const data = await requestSignUp(signUpForm);
       startSession(data.data);
@@ -52,7 +54,7 @@ const SignUpForm = ({ onClose }: SignUpFormProps) => {
       onClose();
     } catch (error) {
       console.error('회원가입 실패: ', error);
-      toast.error('회원가입 실패');
+      setErrorMessage('회원가입에 실패했습니다.');
     }
   };
 
@@ -90,13 +92,18 @@ const SignUpForm = ({ onClose }: SignUpFormProps) => {
         name="nickname"
         value={signUpForm.nickname}
         onChange={handleChange}
+        autoFocus
         placeholder="닉네임"
         className="mb-1 rounded-lg border-2 border-black p-2 text-sm transition-all duration-100 focus:border-[#8BE34A] focus:ring-2 focus:ring-[#8BE34A] focus:outline-none"
-        autoFocus
       />
       <span className="mb-4 indent-2 text-[10px] text-[#73bd3e]">
         한글로 된 닉네임을 적어주세요.
       </span>
+      {errorMessage && (
+        <p role="alert" className="mb-3 text-sm text-red-700">
+          {errorMessage}
+        </p>
+      )}
       <button
         type="submit"
         className="cursor-pointer rounded-md bg-[#8BE34A] p-2 font-semibold text-white hover:bg-[#77db30]"
