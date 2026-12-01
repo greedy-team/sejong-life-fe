@@ -1,7 +1,6 @@
 import PlaceItemCard from '../components/place-item-card/PlaceItemCard';
 import HeaderWithBack from '../components/share/HeaderWithBack';
 import RequestError from '../components/share/RequestError';
-import { useFavorites } from '../features/myPage/hooks/useFavorites';
 import { useMyPlacesQuery } from '../features/myPage/queries/useMyPlacesQuery';
 
 function MyPlacesPage() {
@@ -11,7 +10,6 @@ function MyPlacesPage() {
     isError,
     refetch,
   } = useMyPlacesQuery();
-  const { isFavorite, handleToggleFavorite } = useFavorites();
 
   let content;
   if (isLoading) {
@@ -28,8 +26,6 @@ function MyPlacesPage() {
             key={place.placeId}
             placeInfo={place}
             className="w-full"
-            isFavorite={isFavorite(place.placeId)}
-            onToggleFavorite={handleToggleFavorite}
           />
         ))}
       </div>

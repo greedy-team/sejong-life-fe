@@ -11,8 +11,6 @@ interface PlaceItemCardProps {
   fluid?: boolean;
   showDeleteButton?: boolean;
   showFavoriteButton?: boolean;
-  isFavorite?: boolean;
-  onToggleFavorite?: (placeId: number) => void;
 }
 
 const PlaceItemCard = ({
@@ -21,8 +19,6 @@ const PlaceItemCard = ({
   fluid = false,
   showDeleteButton = false,
   showFavoriteButton = true,
-  isFavorite = false,
-  onToggleFavorite,
 }: PlaceItemCardProps) => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -159,10 +155,7 @@ const PlaceItemCard = ({
         </div>
         {showFavoriteButton && (
           <FavoriteButton
-            isFavorite={isFavorite}
-            onToggleFavorite={() => {
-              onToggleFavorite?.(placeInfo.placeId);
-            }}
+            placeId={placeInfo.placeId}
             className="absolute right-0 bottom-2.5 z-30"
           />
         )}
